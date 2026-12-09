@@ -1,0 +1,11 @@
+name = "serenity-shopify-proxy"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+SHOPIFY_SHOP = "YOUR-STORE.myshopify.com"   # or: wrangler deploy --var SHOPIFY_SHOP:<store>.myshopify.com
+TIMEZONE = "Australia/Brisbane"
+# ALLOWED_ORIGINS = "https://YOUR-USERNAME.github.io"
+# Secrets (never put these in this file):
+#   wrangler secret put SHOPIFY_ADMIN_TOKEN      (or SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET)
+#   wrangler secret put DASHBOARD_KEY

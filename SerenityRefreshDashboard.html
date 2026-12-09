@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open the Serenity dashboard</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #161513; color: #efe9de; font: 15px/1.6 system-ui, sans-serif; }
+  main { width: min(520px, 90vw); }
+  h1 { font: 500 30px Georgia, serif; margin: 0 0 8px; }
+  p { color: #aaa398; margin: 0 0 16px; }
+  a.btn { display: inline-block; background: #efe9de; color: #161513; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 500; }
+  code { background: #262421; padding: 2px 6px; border-radius: 4px; color: #efe9de; }
+  ol { color: #aaa398; padding-left: 20px; } li { margin-bottom: 6px; }
+  #off { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Serenity dashboard</h1>
+  <p id="state">Checking whether the dashboard is running…</p>
+  <div id="off">
+    <p>It isn't running. Once this computer is set up, opening this page starts it. To set it up, run this once in this folder:</p>
+    <ol>
+      <li>Linux or Mac: <code>python3 server/install.py</code></li>
+      <li>Windows: <code>python server\install.py</code>, then allow the browser to open the link when it asks.</li>
+    </ol>
+    <a class="btn" href="http://localhost:8000/">Try again</a>
+  </div>
+</main>
+<script>
+  // A web page can't start a program, so this page asks for the dashboard and goes to it.
+  // After server/install.py, Linux and macOS start the server on that first request. Windows
+  // can't, so there the page opens a "serenity-dashboard:" link that is registered to start it.
+  const url = 'http://localhost:8000/';
+  const img = new Image();
+  img.onload = () => { location.replace(url); };
+  img.onerror = () => {
+    document.getElementById('state').hidden = true; document.getElementById('off').style.display = 'block';
+    if (/Win/.test(navigator.platform)) location.href = 'serenity-dashboard:start';
+  };
+  img.src = url + 'img/serenity-logo.png?' + Date.now();
+  setInterval(() => { const again = new Image(); again.onload = () => location.replace(url); again.src = url + 'img/serenity-logo.png?' + Date.now(); }, 3000);
+</script>
+</body>
+</html>

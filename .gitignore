@@ -1,0 +1,31 @@
+# Business data: never commit exports, models or settings files
+*.csv
+*.xlsx
+*.xls
+*.json
+!package.json
+# The team's tasks and ideas (site/data/team-plan.json) stay on each laptop, not in git.
+# Supabase holds the shared copy; the file only seeds an empty project on first sign-in.
+private/
+
+# Cloudflare Worker local state and secrets
+.wrangler/
+.dev.vars
+
+# Tooling / OS
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+.ruff_cache/
+
+# Claude Code files and chat transcripts: keep local, never commit
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+docs/chat/
+*.jsonl

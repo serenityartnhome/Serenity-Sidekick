@@ -11,7 +11,7 @@ import { SEED_WALL, SEED_DATES, SEED_TEAM, TEAM_RENAMES, SEED_TASKS, SEED_TASKS_
 import { WALL_STATUS_WAS } from './planner.js';
 import { today, addDays } from '../core/util.js';
 
-export const TABLES = ['items', 'launches', 'ideas', 'research', 'key_dates', 'strategy', 'targets', 'team', 'tasks', 'drafts', 'idea_wall'];
+export const TABLES = ['items', 'launches', 'ideas', 'research', 'key_dates', 'strategy', 'targets', 'team', 'tasks', 'drafts', 'idea_wall', 'inquiries'];
 const LOCAL_KEY = 'serenity-plan:v2';
 const ME_KEY = 'serenity-me';
 const SEEDED_KEY = 'serenity-seeded-tasks';

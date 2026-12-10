@@ -1135,3 +1135,15 @@ body.locked #ask-dock { display: none; }
 .today-link > span:first-child { display: flex; flex-direction: column; gap: 2px; } .today-link b { font-weight: 500; }
 .today-link:hover { background: var(--panel-2); } .today-link:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
 .mini-row.ord { gap: 16px; flex-wrap: wrap; padding: 12px 0; }
+
+/* Customers: one card per problem */
+.inq { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.inq:last-child { border-bottom: 0; }
+.inq-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.inq-top > span { flex: none; }
+.inq-title { font: inherit; font-weight: 500; color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.inq-title:hover { text-decoration: underline; }
+.inq-said { margin: 0; font-size: 13.5px; color: var(--ink-2); max-width: 70ch; overflow-wrap: anywhere; }
+.inq p { margin: 0; }
+.inq-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.inq-foot .status-pick { width: auto; min-width: 170px; }

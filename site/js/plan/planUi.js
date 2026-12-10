@@ -6,6 +6,7 @@ import {
   KINDS, OUTLIER_FORMATS, OUTLIER_TAGS, TREND_TYPES, TREND_STATES, QUESTION_SOURCES, QUESTION_SENTIMENTS, QUESTION_STATUSES, HOOK_RESULTS,
   sortLaunches, blankRecord, linkedIdeas, rdata, localDay, WALL_STATUSES, WALL_REPEATS, ownersOf, taskStart,
 } from './planner.js';
+import { INQUIRY_STATUSES, INQUIRY_KINDS, INQUIRY_SOURCES } from './inquiries.js';
 import { STRATEGY_PROMPTS } from './planSeed.js';
 import { SUPABASE } from '../core/config.js';
 
@@ -115,10 +116,13 @@ const FORMS = {
   tasks: { title: 'Task', fields: [['title', 'Task', 'text'], owners, ['due', 'Date', 'date'], ['until', 'Ends (if it takes more than one day)', 'date'], ['status', 'Status', TASK_STATUSES], ['notes', 'Notes', 'textarea']] },
   idea_wall: { title: 'Idea', fields: [['title', 'Idea', 'text'], owners, ['remind_on', 'Date', 'date'], ['remind_repeat', 'Then remind', WALL_REPEATS], ['status', 'Status', WALL_STATUSES],
     ['link', 'Link', 'url'], ['notes', 'Details', 'textarea']] },
+  inquiries: { title: 'Customer problem', fields: [['title', 'What is the problem?', 'text'], ['customer', 'Customer', 'text'], ['contact', 'Their email or phone', 'text'], ['order_name', 'Order number', 'text'],
+    ['kind', 'Kind', INQUIRY_KINDS], ['source', 'Came from', INQUIRY_SOURCES], ['status', 'Status', INQUIRY_STATUSES], owner,
+    ['next_step', 'Next step', 'textarea'], ['notes', 'Notes', 'textarea'], ['last_message', 'What they said', 'textarea'], ['link', 'Link to the email or chat', 'url']] },
   team: { title: 'Team member', fields: [['name', 'Name', 'text'], ['research_cap', 'Research hours per week', 'number']] },
   teamShared: { title: 'Team member', fields: [['name', 'Name', 'text'], ['email', 'Email they sign in with', 'text'], ['research_cap', 'Research hours per week', 'number']] },
 };
-const REQUIRED = { items: 'title', launches: 'name', ideas: 'title', research: 'title', key_dates: 'name', strategy: 'title', team: 'name', tasks: 'title', idea_wall: 'title' };
+const REQUIRED = { items: 'title', launches: 'name', ideas: 'title', research: 'title', key_dates: 'name', strategy: 'title', team: 'name', tasks: 'title', idea_wall: 'title', inquiries: 'title' };
 export const requiredField = (table) => REQUIRED[table];
 
 export function formFor(table, rec) {
@@ -171,6 +175,7 @@ export function editor(ui) {
       <button class="btn primary" data-pact="research-to-idea" data-id="${esc(rec.id)}">Turn into idea →</button></div>`;
   }
   if (e.table === 'idea_wall' && rec && !['Done', 'Archived'].includes(rec.status)) extra = `<div class="sheet-extra row"><button class="btn" data-pact="idea-to-task" data-id="${esc(rec.id)}">Make it a task</button><span class="small muted">Adds a task${rec.remind_on ? ` on ${fmtDate(rec.remind_on)}` : ' for today'} and marks the idea done</span></div>`;
+  if (e.table === 'inquiries' && rec?.history?.length) extra = `<div class="sheet-extra"><div class="eyebrow">Progress</div>${[...rec.history].reverse().slice(0, 12).map((h) => `<div class="small"><span class="muted">${esc(fmtDate(h.at))}${h.by ? ` · ${esc(h.by)}` : ''}</span> ${esc(h.text)}</div>`).join('')}</div>`;
   if (e.table === 'ideas' && rec?.item_id) extra = `<div class="sheet-extra">${editBtn('items', rec.item_id, 'Open the content piece ↗', 'btn')}</div>`;
 
   return `<div class="overlay" data-pact="close-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(spec.title)}">

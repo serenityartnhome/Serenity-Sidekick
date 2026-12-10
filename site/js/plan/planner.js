@@ -318,6 +318,7 @@ export function blankRecord(table, defaults = {}) {
     tasks: { title: '', owner: '', due: null, start_on: null, status: 'To do', area: 'Other', workflow: null, notes: '' },
     idea_wall: { title: '', category: 'Other', workflow: null, status: 'New', owner: '', notes: '', link: '', pinned: false, remind_on: null, remind_repeat: 'Once' },
     drafts: { kind: 'Email', title: '', brief: '', subject: '', preview: '', body: '', audience: '', owner: '', status: 'Draft', pushed_note: '' },
+    inquiries: { title: '', customer: '', contact: '', order_name: '', kind: 'Question', source: 'Email', status: 'New', owner: '', next_step: '', notes: '', link: '', last_message: '', last_from: 'Customer', last_at: null, history: [] },
   }[table];
   return { ...structuredClone(base), ...defaults };
 }

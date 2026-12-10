@@ -17,6 +17,9 @@ import { workflowMap } from './views/mapViews.js';
 import { ideaWall } from './views/wallViews.js';
 import { taskBoard } from './views/boardViews.js';
 import { orders } from './views/orderViews.js';
+import { inquiries } from './views/inquiryViews.js';
+import { withInquiryStatus, mergeInbox, note as inquiryNote } from './plan/inquiries.js';
+import { readInbox } from './sources/gmail.js';
 import { todayPage, workflowPage } from './views/homeViews.js';
 import { drafter, channels, ask, askContext, embedUrl, smsLine, smsInfo } from './views/draftViews.js';
 import { editor, prompt, login, requiredField } from './plan/planUi.js';
@@ -29,7 +32,7 @@ const PLAN_TABS = {
   research: researchViews.research, outliers: researchViews.outliers, trends: researchViews.trends, questions: researchViews.questions,
   hooks: researchViews.hooks, audit: researchViews.audit, brainstorm: researchViews.brainstorm, 
   today: todayPage, ...Object.fromEntries(['ads', 'creative', 'content', 'product', 'email'].map((k) => [`wf-${k}`, (M, s, u) => workflowPage(k, M, s, u)])),
-  week: planViews.week, wall: ideaWall, board: taskBoard, orders, calendar, map: workflowMap, channels, drafter, production: planViews.production, review: planViews.review, monthly: planViews.monthly, launches: planViews.launches,
+  week: planViews.week, wall: ideaWall, board: taskBoard, orders, inquiries, calendar, map: workflowMap, channels, drafter, production: planViews.production, review: planViews.review, monthly: planViews.monthly, launches: planViews.launches,
 };
 // Key dates moved into the Calendar; old links to it still land there
 const hashTab = () => { const t = (location.hash || '#today').slice(1); return t === 'dates' ? 'calendar' : t === 'strategy' || t === 'ask' ? 'today' : t; };
@@ -47,6 +50,7 @@ const ICON = {
   email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
   attract: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   convert: '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20.5 7H6"/>',
+  customers: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9 11h8M9 14h5"/>',
   fulfil: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   setup: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
 };
@@ -58,6 +62,7 @@ const SECTIONS = [
   { id: 'email', label: 'Email', tabs: [['wf-email', 'Overview'], ['drafter', 'Drafter'], ['email', 'Performance']] },
   { id: 'attract', label: 'Attract measures', tabs: [['campaigns', 'Campaigns']] },
   { id: 'convert', label: 'Convert measures', tabs: [['conversion', 'Conversion']] },
+  { id: 'customers', label: 'Customers', tabs: [['inquiries', 'Inquiries']] },
   { id: 'fulfil', label: 'Packing and tracking', tabs: [['orders', 'Orders']] },
   { id: 'ads', label: 'Financials', tabs: [['wf-ads', 'Summary'], ['overview', 'Clarity'], ['profit', 'Daily profit'], ['home', 'Sales']] },
   { id: 'setup', label: 'Setup', tabs: [['costs', 'Costs'], ['settings', 'Data']] },
@@ -281,7 +286,7 @@ async function callLocal(path, body) {
 const stamp = (text) => ({ by: plan.me, at: new Date().toISOString(), text });
 const nextMonth = () => addDays(`${today().slice(0, 7)}-28`, 7).slice(0, 7);
 const findRec = (table, id) => plan[table].find((r) => r[table === 'team' ? 'email' : 'id'] === id);
-const OWNED = ['items', 'ideas', 'research', 'strategy', 'tasks', 'drafts', 'idea_wall'];
+const OWNED = ['items', 'ideas', 'research', 'strategy', 'tasks', 'drafts', 'idea_wall', 'inquiries'];
 
 async function planWrite(fn) {
   try { await fn(); ui.edit = null; ui.prompt = null; } catch (e) {
@@ -359,6 +364,15 @@ async function planAction(act, btn) {
         if (rec.format && FORMATS[rec.format]) rec.channel = FORMATS[rec.format];
         if (!e.id) rec = { ...rec, status_since: new Date().toISOString(), history: [stamp('Created')] };
         else if (rec.status !== base.status) rec = withStatus({ ...rec, status: base.status }, rec.status);
+      }
+      if (e.table === 'inquiries') {
+        if (rec.order_name && /^\d+$/.test(rec.order_name)) rec.order_name = `#${rec.order_name}`;
+        if (!e.id) rec = { ...rec, last_at: rec.last_at || new Date().toISOString(), history: [inquiryNote(plan.me, 'Added')] };
+        else {
+          const status = rec.status;
+          rec = withInquiryStatus({ ...rec, status: base.status }, status, plan.me);
+          if ((rec.next_step || '') !== (base.next_step || '') && rec.next_step) rec = { ...rec, history: [...(rec.history || []), inquiryNote(plan.me, `Next step: ${rec.next_step}`)] };
+        }
       }
       return planWrite(async () => {
         await saveRecord(e.table, rec);
@@ -461,6 +475,20 @@ async function planAction(act, btn) {
       if (!r.ok) { ui.draftError = `Klaviyo: ${r.error}`; return render(); }
       return planWrite(() => saveRecord('drafts', { ...findRec('drafts', id), status: 'In Klaviyo', pushed_note: `${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}: ${r.text}` }));
     }
+    case 'check-email': {   // reads the shop inbox (read-only) and updates the customer cards
+      if (ui.inbox?.busy) return;
+      ui.inbox = { busy: true }; render();
+      try {
+        const found = await readInbox((step) => { ui.inbox.step = step; if (ui.tab === 'inquiries' && !ui.edit) render(); });
+        const team = new Set(plan.team.map((m) => m.email));
+        const rows = mergeInbox(plan.inquiries, found.filter((f) => !team.has(f.contact)));
+        const added = rows.filter((r) => !r.id).length;
+        // New and changed cards differ in columns, so they are saved apart
+        for (const list of [rows.filter((r) => !r.id), rows.filter((r) => r.id)]) if (list.length) await insertMany('inquiries', list);
+        ui.inbox = { result: `Email checked at ${new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}: ${added} new, ${rows.length - added} updated.` };
+      } catch (e) { ui.inbox = { error: e.message }; }
+      return render();
+    }
     case 'ask-toggle': ui.askOpen = !ui.askOpen; renderAsk(); if (ui.askOpen) $('#ask-q')?.focus(); return;
     case 'ask': {
       const q = $('#ask-q').value.trim();
@@ -540,6 +568,7 @@ function planChange(el) {
     if (!rec) return;
     let next = structuredClone(rec);
     if (t === 'items' && el.dataset.pfield === 'status') next = withStatus(rec, el.value);
+    else if (t === 'inquiries' && el.dataset.pfield === 'status') next = withInquiryStatus(rec, el.value, plan.me);
     else setField(next, el.dataset.pfield, el.type === 'date' && !el.value ? null : el.value);
     if (t === 'tasks') next = tidyTask(next);
     const typed = el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'date', 'number', 'radio'].includes(el.type));

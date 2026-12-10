@@ -179,12 +179,34 @@ create table if not exists public.pulls (
   updated_at timestamptz not null default now()
 );
 
+-- Customers: one card per customer problem (email, website form, chat, unsent order)
+create table if not exists public.inquiries (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  customer text,
+  contact text,
+  order_name text,
+  kind text,
+  source text,
+  status text not null default 'New' check (status in ('New', 'Working on it', 'Waiting on customer', 'Done', 'Not a customer')),
+  owner text,
+  next_step text,
+  notes text,
+  link text,
+  last_message text,
+  last_from text,
+  last_at timestamptz,
+  history jsonb not null default '[]',               -- [{by, at, text}]
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- updated_at on every edit
 create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'pulls'] loop
+  foreach t in array array['launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'inquiries', 'pulls'] loop
     execute format('drop trigger if exists touch on public.%I', t);
     execute format('create trigger touch before update on public.%I for each row execute function public.touch_updated_at()', t);
   end loop;
@@ -197,7 +219,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 do $$ declare t text; begin
-  foreach t in array array['team', 'launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'pulls'] loop
+  foreach t in array array['team', 'launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'inquiries', 'pulls'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists team_only on public.%I', t);
     execute format('create policy team_only on public.%I for all to authenticated using (public.is_team()) with check (public.is_team())', t);
@@ -206,7 +228,7 @@ end $$;
 
 -- Live updates when a teammate edits something
 do $$ declare t text; begin
-  foreach t in array array['team', 'launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'pulls'] loop
+  foreach t in array array['team', 'launches', 'research', 'ideas', 'items', 'key_dates', 'strategy', 'targets', 'tasks', 'drafts', 'idea_wall', 'inquiries', 'pulls'] loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', t);
     exception when duplicate_object then null;

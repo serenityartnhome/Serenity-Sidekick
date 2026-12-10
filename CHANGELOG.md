@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Customers → Inquiries:** one shared list of every customer waiting on us and every order with a problem, with a status, owner, next step and a history of what changed. **Check email** reads the shop inbox and website form messages (read-only, in the browser) and adds or updates one card per customer; a customer who writes again reopens their card. Add chats and calls with **Add a problem**. Cards live in Supabase only (new `inquiries` table).
 - **Sign in with a password or Google:** the login page now has "Sign in with Google" (invited Gmail accounts only) and email + password, so most sign-ins send no email and skip Supabase's 2-emails-an-hour limit. "No password yet? Email me a link" stays as a backup, and the **Password** button (top bar) sets your own password. Email links now work in any browser or on a phone, not only the one that asked for them.
 - **No team or tasks in the code:** the repo ships with no real people, tasks or ideas. A fresh copy without Supabase opens as one placeholder person, "You". The team (names, emails, roles) and the to-do list live in Supabase only; `site/data/team-plan.json` stays on each laptop and is git-ignored.
 - **Live on Supabase:** the dashboard is connected to the team's Supabase project (Sydney). Sign-in is by email link, invite only; public sign-ups are off. Team emails live in Supabase only, not in the repo.

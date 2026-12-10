@@ -156,3 +156,10 @@ export const SUPABASE = {
   // Providers → Google). Only invited emails get in either way.
   google: true,
 };
+
+// Customers → Check email. The client ID is public by design (Google only accepts it from the
+// addresses listed for it); there is no secret here. days = how far back each check looks.
+export const GMAIL = {
+  clientId: '1021703582231-4h6cqbpal97nla21eoibn0ilvdsfca6b.apps.googleusercontent.com',
+  days: 45,
+};

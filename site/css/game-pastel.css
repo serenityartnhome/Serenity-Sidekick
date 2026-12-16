@@ -1,0 +1,161 @@
+/* Game view, style 2 ("pastel"): a cosy retro desktop look (pastel lavender and pink, little windows with title
+   bars, pixel art). Every rule is under :root[data-game="pastel"], which only exists after a viewer
+   presses "Game view", so the normal view is untouched. Art in img/game/ is pixel art: one
+   scene (scene.jpg) and icons cut from a single sheet (transparent PNGs). */
+:root[data-game="pastel"] {
+  --bg: #f4ecfa; --side-bg: #f5e2f2; --panel: #fffafd; --panel-2: #efe5f7;
+  --ink: #2e2a4f; --ink-2: #4b4672; --ink-3: #625c88;
+  --line: rgba(92, 95, 184, .25); --line-2: rgba(92, 95, 184, .45);
+  --jade: #4f52a8; --jade-ink: #ffffff; --jade-soft: rgba(92, 95, 184, .14);
+  --cinnabar: #b03a48; --cinnabar-soft: rgba(201, 96, 110, .14);
+  --gold: #855f12; --gold-soft: rgba(214, 170, 78, .22);
+  --good: #2f7a3c; --warn: #855f12; --bad: #b03a48; --muted: #625c88; --accent: #4f52a8;
+  --rose: #f9cfe0; --rose-2: #ec9dbd; --rose-ink: #9a3564;
+  --win: #8f8fd8; --bar: linear-gradient(180deg, #6466c0, #4f52a8);
+  --font: 'Nunito', 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Nunito', 'Hanken Grotesk', system-ui, sans-serif;
+  --r: 10px; --radius: 12px; --cp: 16px;
+  --paper-shadow: 0 3px 0 rgba(79, 82, 168, .22);
+  color-scheme: light;
+}
+:root[data-game="pastel"] body {
+  font-size: 15px;
+  background: linear-gradient(180deg, #efe6fb, #f8eaf4 60%, #f4ecfa) fixed;
+}
+:root[data-game="pastel"] ::selection { background: var(--rose); }
+
+/* ---------- type ---------- */
+:root[data-game="pastel"] h3, :root[data-game="pastel"] #page-title, :root[data-game="pastel"] .week-title, :root[data-game="pastel"] .home-title,
+:root[data-game="pastel"] .sheet > header h3, :root[data-game="pastel"] .w-title, :root[data-game="pastel"] .ask-panel h3 { font-family: var(--font); font-weight: 700; letter-spacing: 0; }
+:root[data-game="pastel"] h3 { font-size: 17px; line-height: 1.25; }
+:root[data-game="pastel"] #page-title, :root[data-game="pastel"] .week-title, :root[data-game="pastel"] .home-title { font-size: 30px; }
+:root[data-game="pastel"] .kpi .value, :root[data-game="pastel"] .hk .value { font-family: var(--font); font-weight: 700; font-size: 28px; }
+:root[data-game="pastel"] .small { font-size: 13.5px; }
+
+/* ---------- menu ---------- */
+:root[data-game="pastel"] .side { background: var(--side-bg); border-right: 2px solid var(--win); gap: 10px; padding: 12px 12px 10px; }
+:root[data-game="pastel"] .side .logo { width: 104px; margin: 0 auto; }
+:root[data-game="pastel"] #player { padding: 8px 10px; background: var(--panel); border: 2px solid var(--win); box-shadow: var(--paper-shadow); }
+:root[data-game="pastel"] .pl-due { margin-top: 6px; }
+/* The sleeping cat only joins the menu on a screen tall enough to fit the whole menu and the cat */
+@media (min-height: 980px) and (min-width: 901px) {
+  :root[data-game="pastel"] .side { background: var(--side-bg) url(../img/game/cat.png) center bottom 10px / 96px auto no-repeat; }
+  :root[data-game="pastel"] .mast-tools { margin-bottom: 96px; }
+}
+:root[data-game="pastel"] .mast-tools { background: none; }
+:root[data-game="pastel"] .pl-av { background: var(--rose); border-color: var(--rose-2); color: var(--rose-ink); font-weight: 700; }
+:root[data-game="pastel"] .pl-top b { font-weight: 700; font-size: 15px; }
+:root[data-game="pastel"] #sections { margin: 0; gap: 1px; }
+:root[data-game="pastel"] #sections .sec { font-weight: 700; min-height: 32px; border-radius: var(--r); padding: 5px 10px; border: 1.5px solid transparent; }
+:root[data-game="pastel"] .pages { margin-bottom: 4px; gap: 0; }
+:root[data-game="pastel"] #sections .sec[aria-expanded]::after { content: ''; width: 7px; height: 7px; margin-left: auto; border: solid var(--rose-ink); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s var(--ease); }
+:root[data-game="pastel"] #sections .sec[aria-expanded="false"]::after { transform: rotate(-45deg); }
+:root[data-game="pastel"] #sections .sec svg { color: var(--jade); }
+:root[data-game="pastel"] #sections .sec:hover { background: rgba(249, 207, 224, .55); }
+:root[data-game="pastel"] #sections .sec.on { background: var(--rose); color: var(--ink); font-weight: 700; border-color: var(--rose-2); box-shadow: none; }
+:root[data-game="pastel"] #sections .sec.on svg { color: var(--rose-ink); }
+:root[data-game="pastel"] #sections .pg { min-height: 28px; padding: 4px 10px; border-radius: var(--r); }
+:root[data-game="pastel"] #sections .pg.on { background: var(--panel); }
+:root[data-game="pastel"] #sections .pg.on::before { background: var(--rose-2); }
+:root[data-game="pastel"] #sub { background: #e6defa; border-bottom: 2px solid var(--win); }
+
+/* ---------- windows: every card gets a title bar ---------- */
+:root[data-game="pastel"] .card, :root[data-game="pastel"] .kpi, :root[data-game="pastel"] .hk, :root[data-game="pastel"] .verdict, :root[data-game="pastel"] .marvel-sum .cell,
+:root[data-game="pastel"] .chain .step, :root[data-game="pastel"] .w-note, :root[data-game="pastel"] .banner { border: 2px solid var(--win); box-shadow: var(--paper-shadow); }
+:root[data-game="pastel"] .card { padding: var(--cp); }
+:root[data-game="pastel"] .card > header, :root[data-game="pastel"] .card.fold > summary { align-items: center; margin: calc(var(--cp) * -1) calc(var(--cp) * -1) 14px; padding: 7px 12px; min-height: 36px; color: #fff; background: var(--bar); border-radius: 9px 9px 0 0; }
+:root[data-game="pastel"] .card.fold:not([open]) > summary { margin-bottom: calc(var(--cp) * -1); border-radius: 9px; }
+:root[data-game="pastel"] .card > header h3, :root[data-game="pastel"] .card.fold > summary h3, :root[data-game="pastel"] .card.fold > summary:hover h3 { color: #fff; }
+:root[data-game="pastel"] .card > header .small, :root[data-game="pastel"] .card > header .muted, :root[data-game="pastel"] .card > header .linkish,
+:root[data-game="pastel"] .card.fold > summary .small { color: #fff; font-size: 13px; }
+:root[data-game="pastel"] .card > header .linkish { text-decoration: underline; text-underline-offset: 3px; }
+/* The minimise button folds the window down to its title bar */
+:root[data-game="pastel"] .card > header > .g-min { position: relative; flex: none; padding: 0; border: 0; cursor: pointer; width: 12px; height: 12px; margin-left: 8px; border-radius: 3px; background: linear-gradient(var(--ink), var(--ink)) 2px 8px / 8px 2px no-repeat, #d9d6f7; }
+:root[data-game="pastel"] .card > header > .small { margin-left: auto; }
+:root[data-game="pastel"] .card .card { padding: 12px; box-shadow: none; border-width: 1.5px; border-radius: var(--r); }
+:root[data-game="pastel"] .card .card > header { margin: 0 0 10px; padding: 0; min-height: 0; color: var(--ink); background: none; border-radius: 0; }
+:root[data-game="pastel"] .card .card > header h3 { color: var(--ink); }
+:root[data-game="pastel"] .card .card > header .small, :root[data-game="pastel"] .card .card > header .muted, :root[data-game="pastel"] .card .card > header .linkish { color: var(--ink-2); }
+:root[data-game="pastel"] .card .card > header > .g-min { display: none; }
+:root[data-game="pastel"] .banner { border-radius: var(--radius); }
+:root[data-game="pastel"] .w-note.due { border-color: var(--rose-2); background: linear-gradient(180deg, rgba(249, 207, 224, .45), transparent 60%), var(--panel); }
+
+/* ---------- buttons and fields ---------- */
+:root[data-game="pastel"] .btn { border-radius: var(--r); border-width: 1.5px; padding-left: 14px; padding-right: 14px; font-weight: 700; font-size: 14px; background: var(--panel); }
+:root[data-game="pastel"] .btn:hover { background: var(--panel-2); }
+:root[data-game="pastel"] .btn.primary { background: #4f52a8; border-color: #3c3f8a; color: #fff; box-shadow: 0 2px 0 #3c3f8a; }
+:root[data-game="pastel"] .btn.primary:hover { background: #44479a; border-color: #3c3f8a; color: #fff; }
+:root[data-game="pastel"] .btn.danger { background: none; }
+:root[data-game="pastel"] .quiet { font-size: 14px; }
+:root[data-game="pastel"] select, :root[data-game="pastel"] input[type="text"], :root[data-game="pastel"] input[type="number"], :root[data-game="pastel"] input[type="password"],
+:root[data-game="pastel"] input[type="date"], :root[data-game="pastel"] input[type="email"], :root[data-game="pastel"] textarea { background: #fff; border: 1.5px solid var(--line-2); border-radius: var(--r); }
+:root[data-game="pastel"] input[type="checkbox"], :root[data-game="pastel"] input[type="radio"] { accent-color: #4f52a8; width: 18px; height: 18px; }
+:root[data-game="pastel"] .tag { border-radius: 6px; background: var(--panel-2); }
+:root[data-game="pastel"] .avatar { background: var(--rose); border-color: var(--rose-2); color: var(--rose-ink); }
+:root[data-game="pastel"] .overlay { background: rgba(46, 42, 79, .4); }
+:root[data-game="pastel"] .sheet { border-left-color: var(--win); }
+:root[data-game="pastel"] .ask-fab { background: #4f52a8; color: #fff; border-color: #3c3f8a; box-shadow: 0 3px 0 #3c3f8a; }
+:root[data-game="pastel"] .ask-panel { box-shadow: var(--paper-shadow); }
+:root[data-game="pastel"] .ask-out { border-left-color: var(--rose-2); }
+/* Rows that carry their own dark background keep light text */
+:root[data-game="pastel"] .psheet tr.sec-rev th, :root[data-game="pastel"] .psheet tr.sec-exp th, :root[data-game="pastel"] .psheet tr.sec-profit th,
+:root[data-game="pastel"] .s-vc, :root[data-game="pastel"] .s-loss { color: #fffafd; }
+
+/* ---------- game home ---------- */
+:root[data-game="pastel"] .g-art { display: block; flex: none; object-fit: contain; image-rendering: pixelated; user-select: none; pointer-events: none; }
+:root[data-game="pastel"] .g-home { display: flex; flex-direction: column; gap: 16px; max-width: 1180px; margin: 0 auto; }
+:root[data-game="pastel"] .g-home > * { margin-top: 0 !important; }
+:root[data-game="pastel"] .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+:root[data-game="pastel"] .g-top .head-act { margin: 0; }
+:root[data-game="pastel"] .g-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 16px; padding: 16px; border: 2px solid var(--win); border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden; background: #c9c2f3; }
+:root[data-game="pastel"] .g-scene { position: absolute; inset: 0; background: url(../img/game/scene.jpg) left center / cover no-repeat; image-rendering: pixelated; }
+:root[data-game="pastel"] .g-stack { position: relative; grid-column: 2; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+:root[data-game="pastel"] .g-stat { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+:root[data-game="pastel"] .g-stat .g-art { width: 44px; height: 44px; }
+:root[data-game="pastel"] .g-stat > div { display: flex; flex-direction: column; min-width: 0; }
+:root[data-game="pastel"] .g-stat-label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+:root[data-game="pastel"] .g-stat-value { font-size: 26px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root[data-game="pastel"] .g-lv { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+:root[data-game="pastel"] .g-delta { font-weight: 700; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+:root[data-game="pastel"] .g-delta.up { color: var(--good); }
+:root[data-game="pastel"] .g-delta.down { color: var(--bad); }
+:root[data-game="pastel"] .g-overview > .small { display: block; margin-top: 8px; }
+:root[data-game="pastel"] .g-miles { display: flex; flex-direction: column; gap: 12px; }
+:root[data-game="pastel"] .g-mile { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root[data-game="pastel"] .g-mile.off { padding: 8px 10px; border: 1.5px dashed var(--line-2); border-radius: var(--r); }
+:root[data-game="pastel"] .g-mile-bar { display: flex; align-items: center; gap: 8px; }
+:root[data-game="pastel"] .g-mile-bar .g-bar { flex: 1; }
+:root[data-game="pastel"] .g-mile-bar .g-art { width: 34px; height: 34px; margin: -8px 0; }
+:root[data-game="pastel"] .g-pips { display: inline-flex; gap: 3px; }
+:root[data-game="pastel"] .g-pips i { width: 9px; height: 9px; border-radius: 2px; background: var(--panel-2); border: 1.5px solid var(--line-2); }
+:root[data-game="pastel"] .g-pips i.on { background: #e8b93f; border-color: #a97c1e; }
+:root[data-game="pastel"] .g-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+:root[data-game="pastel"] .g-bar { height: 16px; border-radius: 99px; background: #fff; border: 2px solid var(--ink-2); overflow: hidden; }
+:root[data-game="pastel"] .g-bar i { display: block; height: 100%; min-width: 0; border-radius: 99px; background: linear-gradient(180deg, #b7d99a, #8fc070); transition: width .6s var(--ease); }
+:root[data-game="pastel"] .g-bar.gold i { background: linear-gradient(180deg, #f3d581, #e0af3c); }
+:root[data-game="pastel"] .g-urgent.hot { border-color: var(--rose-2); }
+:root[data-game="pastel"] .g-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+:root[data-game="pastel"] .g-mission { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 68px; padding: 10px 14px; font: inherit; text-align: left; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-2); border-radius: var(--r); cursor: pointer; transition: transform .15s var(--ease), border-color .15s; }
+:root[data-game="pastel"] .g-mission:hover { border-color: var(--rose-ink); transform: translateY(-1px); }
+:root[data-game="pastel"] .g-mission:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-game="pastel"] .g-mission .g-art { width: 48px; height: 48px; }
+:root[data-game="pastel"] .g-mission b { display: block; font-weight: 700; }
+:root[data-game="pastel"] .g-mission .small { color: var(--ink-2); }
+:root[data-game="pastel"] .g-quests .mini-task { padding: 12px 0; } :root[data-game="pastel"] .g-quests .mini-task .linkish { font-size: 16px; overflow-wrap: anywhere; }
+:root[data-game="pastel"] .g-goal { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 0; }
+:root[data-game="pastel"] .g-goal > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+:root[data-game="pastel"] .g-goal .g-art { width: 48px; height: 48px; }
+:root[data-game="pastel"] .g-goal.slim { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  :root[data-game="pastel"] .g-stage { grid-template-columns: minmax(0, 1fr); padding: 0 12px 12px; }
+  :root[data-game="pastel"] .g-scene { position: static; height: min(52vw, 280px); margin: 0 -12px; background-position: left 60%; }
+  :root[data-game="pastel"] .g-stack { grid-column: 1; }
+  :root[data-game="pastel"] #page-title, :root[data-game="pastel"] .week-title, :root[data-game="pastel"] .home-title { font-size: 26px; }
+}
+@media (max-width: 480px) {
+  :root[data-game="pastel"] .g-mission { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  :root[data-game="pastel"] .g-mission .g-art { width: 40px; height: 40px; }
+  :root[data-game="pastel"] .g-home .mini-task .meta { white-space: normal; text-align: right; }
+}
+/* The style picker's chosen button */
+:root[data-game="pastel"] #skins .quiet[aria-pressed="true"] { background: var(--rose); border-color: var(--rose-2); font-weight: 700; }

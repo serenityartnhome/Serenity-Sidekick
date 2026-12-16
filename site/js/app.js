@@ -12,6 +12,7 @@ import { destroyAll } from './core/charts.js';
 import * as views from './views/views.js';
 import * as planViews from './views/planViews.js';
 import * as researchViews from './views/researchViews.js';
+import { inspo } from './views/inspoView.js';
 import { calendar } from './views/calendarViews.js';
 import { workflowMap } from './views/mapViews.js';
 import { ideaWall } from './views/wallViews.js';
@@ -21,6 +22,7 @@ import { inquiries } from './views/inquiryViews.js';
 import { withInquiryStatus, mergeInbox, note as inquiryNote } from './plan/inquiries.js';
 import { readInbox } from './sources/gmail.js';
 import { todayPage, workflowPage } from './views/homeViews.js';
+import { questHome, playerCard, art, windowButtons, toggleWindow } from './views/gameViews.js';
 import { drafter, channels, ask, askContext, embedUrl, smsLine, smsInfo } from './views/draftViews.js';
 import { editor, prompt, login, requiredField } from './plan/planUi.js';
 import { plan, initPlan, saveRecord, insertMany, deleteRecord, signIn, signInWithGoogle, signInWithPassword, setPassword, signOut, setMe, loadExamples, removeExamples, onSharedPull, sharedPullInfo, getSharedPull, putSharedPull } from './plan/planStore.js';
@@ -29,9 +31,10 @@ import { esc, safeUrl, addDays, today } from './core/util.js';
 
 // Planning tabs render from the shared planning records; the rest from the computed model
 const PLAN_TABS = {
+  inspo,
   research: researchViews.research, outliers: researchViews.outliers, trends: researchViews.trends, questions: researchViews.questions,
   hooks: researchViews.hooks, audit: researchViews.audit, brainstorm: researchViews.brainstorm, 
-  today: todayPage, ...Object.fromEntries(['ads', 'creative', 'content', 'product', 'email'].map((k) => [`wf-${k}`, (M, s, u) => workflowPage(k, M, s, u)])),
+  today: (M, s, u) => (u.game ? questHome(M, s, u) : todayPage(M, s, u)), ...Object.fromEntries(['ads', 'creative', 'content', 'product', 'email'].map((k) => [`wf-${k}`, (M, s, u) => workflowPage(k, M, s, u)])),
   week: planViews.week, wall: ideaWall, board: taskBoard, orders, inquiries, calendar, map: workflowMap, channels, drafter, production: planViews.production, review: planViews.review, monthly: planViews.monthly, launches: planViews.launches,
 };
 // Key dates moved into the Calendar; old links to it still land there
@@ -54,11 +57,13 @@ const ICON = {
   fulfil: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   setup: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
 };
+// Game view: a small picture for each menu section in place of the line icon
+const GAME_ICON = { home: 'house', product: 'crystal', creative: 'camera', content: 'leaf', email: 'letter', attract: 'megaphone', convert: 'funnel', customers: 'chat', fulfil: 'parcel', ads: 'piggy', setup: 'gear' };
 const SECTIONS = [
   { id: 'home', label: 'Home', tabs: [['today', 'Today'], ['board', 'Task board'], ['calendar', 'Calendar'], ['wall', 'Idea wall'], ['map', 'Map']] },
   { id: 'product', label: 'New product', tabs: [['wf-product', 'Overview'], ['launches', 'Launches']] },
   { id: 'creative', label: 'New ad creative', tabs: [['wf-creative', 'Overview'], ['ads', 'Ads'], ['production', 'Production'], ['review', 'Review']] },
-  { id: 'content', label: 'Organic content', tabs: [['wf-content', 'Overview'], ['week', 'Content queue'], ['channels', 'Channels'], ['brainstorm', 'Content ideas'], ['monthly', 'Monthly plan'], ['research', 'Research'], ['outliers', 'Outliers'], ['trends', 'Trends'], ['questions', 'Questions'], ['hooks', 'Hooks'], ['audit', 'Audit']] },
+  { id: 'content', label: 'Organic content', tabs: [['wf-content', 'Overview'], ['week', 'Content queue'], ['channels', 'Channels'], ['inspo', 'Inspo library'], ['brainstorm', 'Content ideas'], ['monthly', 'Monthly plan'], ['research', 'Research'], ['outliers', 'Outliers'], ['trends', 'Trends'], ['questions', 'Questions'], ['hooks', 'Hooks'], ['audit', 'Audit']] },
   { id: 'email', label: 'Email', tabs: [['wf-email', 'Overview'], ['drafter', 'Drafter'], ['email', 'Performance']] },
   { id: 'attract', label: 'Attract measures', tabs: [['campaigns', 'Campaigns']] },
   { id: 'convert', label: 'Convert measures', tabs: [['conversion', 'Conversion']] },
@@ -68,6 +73,10 @@ const SECTIONS = [
   { id: 'setup', label: 'Setup', tabs: [['costs', 'Costs'], ['settings', 'Data']] },
 ];
 const sectionOf = (tab) => SECTIONS.find((s) => s.tabs.some(([t]) => t === tab)) || SECTIONS[0];
+// Game view: the same pages with game names. The normal view never sees these.
+const GAME_LABELS = { Today: 'Quests', 'Task board': 'Quest board' };
+const gameOn = () => !!document.documentElement.dataset.game;
+const lab = (label) => (gameOn() && GAME_LABELS[label]) || label;
 const lastTab = {};   // the page last opened in each section, so a section reopens where you left it
 
 const ui = {
@@ -208,6 +217,12 @@ function render() {
   $('#signout').textContent = plan.mode === 'supabase' ? 'Sign out' : 'Switch person';
   $('#signout').title = plan.mode === 'supabase' ? 'Sign out' : 'Switch person';
   $('#theme').textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light';
+  ui.game = gameOn();
+  $('#theme').hidden = ui.game;   // game view has one look of its own
+  $('#game').textContent = ui.game ? 'Normal view' : 'Game view';
+  $('#game').setAttribute('aria-pressed', String(ui.game));
+  $('#skins').hidden = !ui.game;
+  for (const b of document.querySelectorAll('#skins [data-skin]')) b.setAttribute('aria-pressed', String(b.dataset.skin === String(gameStyle())));
   $('#range').value = String(state.settings.rangeDays);
   $('#sale-mode').checked = !!state.settings.saleMode;
   renderNav();
@@ -231,7 +246,10 @@ function render() {
   const view = viewFor(ui.tab) || PLAN_TABS.today;
   // Sections the viewer unfolded stay open through re-renders of the same page
   if (ui.shown === ui.tab) ui.folds[ui.tab] = [...document.querySelectorAll('details.fold[open]')].map((d) => d.dataset.fold);
+  // Redrawing would reload the library and lose the post you have open
+  if (ui.tab === 'inspo' && ui.shown === 'inspo' && $('.inspo-frame') && !ui.edit && !ui.prompt) return renderAsk();
   $('#view').innerHTML = view(model, state, ui) + editor(ui) + prompt(ui);
+  windowButtons($('#view'), ui.tab);
   renderAsk();
   for (const d of document.querySelectorAll('details.fold')) if ((ui.folds[ui.tab] || []).includes(d.dataset.fold)) d.open = true;
   ui.shown = ui.tab;
@@ -252,15 +270,17 @@ function renderAsk() {
 function renderNav() {
   const sec = sectionOf(ui.tab);
   lastTab[sec.id] = ui.tab;
-  const page = ([t, label]) => `<button class="pg${t === ui.tab ? ' on' : ''}" data-tab="${t}"${t === ui.tab ? ' aria-current="page"' : ''}>${label}</button>`;
-  $('#sections').innerHTML = SECTIONS.map((s) => `<button class="sec${s === sec ? ' on' : ''}" data-tab="${lastTab[s.id] || s.tabs[0][0]}"${s === sec ? ' aria-current="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[s.id]}</svg>${s.label}</button>${s === sec && s.tabs.length > 1 ? `<div class="pages">${s.tabs.map(page).join('')}</div>` : ''}`).join('');
+  const page = ([t, label]) => `<button class="pg${t === ui.tab ? ' on' : ''}" data-tab="${t}"${t === ui.tab ? ' aria-current="page"' : ''}>${lab(label)}</button>`;
+  // The open section's own button folds its pages away and brings them back
+  const folds = (s) => s === sec && s.tabs.length > 1;
+  $('#sections').innerHTML = SECTIONS.map((s) => `<button class="sec${s === sec ? ' on' : ''}" data-tab="${lastTab[s.id] || s.tabs[0][0]}"${s === sec ? ' aria-current="true"' : ''}${folds(s) ? ` data-fold-nav aria-expanded="${!ui.navFold}"` : ''}>${gameOn() ? art(GAME_ICON[s.id], 'g-ico') : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[s.id]}</svg>`}${s.label}</button>${s === sec && s.tabs.length > 1 && !(folds(s) && ui.navFold) ? `<div class="pages">${s.tabs.map(page).join('')}</div>` : ''}`).join('');
   const here = sec.tabs.find(([t]) => t === ui.tab)?.[1] || '';
-  $('#crumb').innerHTML = `<span>${sec.label}</span>${here && here !== sec.label ? `<b>${here}</b>` : ''}`;
+  $('#crumb').innerHTML = `<span>${sec.label}</span>${here && here !== sec.label ? `<b>${lab(here)}</b>` : ''}`;
   // Whose dashboard it is, and how far through their own to-do list they are
   const mine = plan.me ? tasksFor(plan.tasks, plan.me) : [];
   const done = mine.filter(taskDone).length;
   const ideasDue = plan.me ? wallDue(plan.idea_wall, plan.me, today()).length : 0;
-  $('#player').innerHTML = plan.me ? `<div class="pl-top"><span class="pl-av">${esc(plan.me[0].toUpperCase())}</span><div><b>${esc(plan.me)}</b><small>${done} of ${mine.length} tasks done</small></div></div>
+  $('#player').innerHTML = plan.me && gameOn() ? `${playerCard(plan.me)}${ideasDue ? `<button class="pl-due" data-tab="wall">${ideasDue} idea${ideasDue === 1 ? '' : 's'} to revisit</button>` : ''}` : plan.me ? `<div class="pl-top"><span class="pl-av">${esc(plan.me[0].toUpperCase())}</span><div><b>${esc(plan.me)}</b><small>${done} of ${mine.length} tasks done</small></div></div>
     ${ideasDue ? `<button class="pl-due" data-tab="wall">${ideasDue} idea${ideasDue === 1 ? '' : 's'} to revisit</button>` : ''}
     <div class="xp" role="img" aria-label="${done} of ${mine.length} tasks done"><i style="width:${mine.length ? Math.round((done / mine.length) * 100) : 0}%"></i></div>` : '';
   document.body.classList.remove('nav-open');
@@ -518,6 +538,7 @@ async function planAction(act, btn) {
       try { localStorage.setItem('serenity-cal-view', now); } catch { /* ignore */ }
       return render();
     }
+    case 'cal-kind': { const k = btn.dataset.v, h = ui.calHide || []; ui.calHide = h.includes(k) ? h.filter((x) => x !== k) : [...h, k]; return render(); }
     case 'cal-day': ui.calView = 'day'; ui.calDay = btn.dataset.v; return render();
     case 'cal-go': ui.calView = 'day'; ui.calDay = btn.dataset.v; ui.calOwner = ''; ui.tab = 'calendar'; history.replaceState(null, '', '#calendar'); window.scrollTo(0, 0); return render();
     case 'board-scope': ui.boardScope = btn.dataset.v; try { localStorage.setItem('serenity-board-scope', ui.boardScope); } catch { /* ignore */ } return render();
@@ -825,7 +846,9 @@ const renderSoon = () => (pointerDown ? window.addEventListener('click', () => s
 
 document.addEventListener('click', async (e) => {
   const tab = e.target.closest('[data-tab]');
+  if (tab?.hasAttribute('data-fold-nav')) { ui.navFold = !ui.navFold; return render(); }
   if (tab) {
+    ui.navFold = false;
     ui.tab = tab.dataset.tab; history.replaceState(null, '', '#' + ui.tab);
     window.scrollTo(0, 0);
     return render();
@@ -1024,6 +1047,45 @@ function toggleNav() {
 }
 try { setNavHidden(localStorage.getItem('serenity-nav-hidden') === '1'); } catch { setNavHidden(false); }
 $('#menu').addEventListener('click', toggleNav);
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleNav(); } });
+$('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+$('#theme').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme !== 'light';   // dark unless this viewer chose light
+  const next = dark ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('serenity-theme', next); } catch { /* ignore */ }
+  render();
+});
+
+// Game view: per-viewer preference, off unless this viewer switched it on. Seven styles:
+// 1 hand-painted, 2 pastel windows, 4 and 7 the desktop look in Strawberry milk and Rose (shown as 3 and 4).
+// Game view: the minimise button on a window's title bar folds it
+$('#view').addEventListener('click', (e) => { const b = e.target.closest('[data-min]'); if (b) toggleWindow(b, ui.tab); });
+const LOOKS = ['paper', 'pastel', 'desktop', 'desktop', 'desktop', 'desktop', 'desktop'];
+function gameStyle() {
+  try { const k = localStorage.getItem('serenity-style'); return /^[1247]$/.test(k || '') ? Number(k) : 1; } catch { return 1; }
+}
+function applyGame(on) {
+  const el = document.documentElement, n = gameStyle();
+  if (!on) { delete el.dataset.game; delete el.dataset.skin; return; }
+  el.dataset.game = LOOKS[n - 1];
+  if (n >= 3) el.dataset.skin = String(n - 2); else delete el.dataset.skin;
+}
+try { applyGame(localStorage.getItem('serenity-game') === 'on'); } catch { /* ignore */ }
+$('#skins').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-skin]');
+  if (!b) return;
+  try { localStorage.setItem('serenity-style', b.dataset.skin); } catch { /* ignore */ }
+  applyGame(true);
+  render();
+});
+$('#game').addEventListener('click', () => {
+  const on = !gameOn();
+  applyGame(on);
+  try { localStorage.setItem('serenity-game', on ? 'on' : ''); } catch { /* ignore */ }
+  render();
+});
+
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); toggleNav(); } });
 $('#scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
 $('#theme').addEventListener('click', () => {

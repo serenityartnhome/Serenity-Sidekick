@@ -10,7 +10,7 @@ import { wallReminders } from './wallViews.js';
 
 const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999');
 
-function miniTask(t, day, showOwner = false) {
+export function miniTask(t, day, showOwner = false) {
   const done = taskDone(t), late = !done && t.due && t.due < day;
   return `<div class="mini-task${done ? ' done' : ''}${late ? ' late' : ''}">
     <input type="checkbox" data-task="${esc(t.id)}"${done ? ' checked' : ''} aria-label="Done: ${esc(t.title)}">
@@ -20,6 +20,20 @@ function miniTask(t, day, showOwner = false) {
 }
 
 const mapFlow = (ui, w) => ui.map?.workflows?.find((x) => x.name === w.name || x.name === w.was) || null;
+
+// Every open task, grouped by workflow, folded away under the short list
+export function lanesFold(open, day, title = 'All open tasks by workflow') {
+  const lane = (w) => {
+    const list = open.filter((t) => workflowOf(t) === w.key).sort(byDue);
+    if (!list.length) return '';
+    return `<section class="lane">
+      <div class="lane-head"><h3><button data-tab="${w.tab}">${esc(w.name)}</button></h3><span class="small muted">${list.length} open</span></div>
+      ${list.slice(0, 4).map((t) => miniTask(t, day)).join('')}
+      ${list.length > 4 ? `<button class="linkish lane-more" data-tab="${w.tab}">${list.length - 4} more</button>` : ''}
+    </section>`;
+  };
+  return `<details class="card fold" data-fold="lanes"><summary><h3>${title}</h3><span class="small muted">${open.length}</span></summary><div class="wf-lanes">${WORKFLOWS.map(lane).join('')}</div></details>`;
+}
 
 const FOCUS = 3;   // Today leads with a short list; the rest is one click away
 
@@ -33,15 +47,6 @@ export function todayPage(M, state, ui) {
   const title = new Date(day + 'T00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
   const sub = !open.length ? 'Nothing open' : `${open.length} open task${open.length === 1 ? '' : 's'}${late.length ? `, ${late.length} overdue` : ''}`;
 
-  const lane = (w) => {
-    const list = open.filter((t) => workflowOf(t) === w.key).sort(byDue);
-    if (!list.length) return '';
-    return `<section class="lane">
-      <div class="lane-head"><h3><button data-tab="${w.tab}">${esc(w.name)}</button></h3><span class="small muted">${list.length} open</span></div>
-      ${list.slice(0, 4).map((t) => miniTask(t, day)).join('')}
-      ${list.length > 4 ? `<button class="linkish lane-more" data-tab="${w.tab}">${list.length - 4} more</button>` : ''}
-    </section>`;
-  };
   const rest = open.length - next.length;
 
   return `<div class="today-col">
@@ -50,7 +55,7 @@ export function todayPage(M, state, ui) {
         rest > 0 ? `<button class="linkish" data-pact="board-all">${rest} more on the task board</button>` : '')}
       ${wallReminders(who, day)}
       <button class="card today-link" data-tab="wf-ads"><span><b>Financials summary</b><span class="small muted">Revenue, ad spend, MER and today's call</span></span><span aria-hidden="true">›</span></button>
-      ${rest > 0 ? `<details class="card fold" data-fold="lanes"><summary><h3>All open tasks by workflow</h3><span class="small muted">${open.length}</span></summary><div class="wf-lanes">${WORKFLOWS.map(lane).join('')}</div></details>` : ''}
+      ${rest > 0 ? lanesFold(open, day) : ''}
     </div>`;
 }
 

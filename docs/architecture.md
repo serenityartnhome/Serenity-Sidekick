@@ -61,6 +61,10 @@ docs/                 setup, rules, architecture, README screenshots
 | `site/js/views/wallViews.js` | Idea wall and the idea reminders card on This week |
 | `site/js/views/mapViews.js` | Map screen: Claude workflows, stock-to-profit stages with live numbers, business stack. Content comes from git-ignored `site/private/workflow-map.json` |
 | `site/js/views/draftViews.js` | Email & SMS drafter, Channels (connections, Instagram, TikTok, blog) and Ask Claude |
+| `site/js/plan/game.js` | Game view rules: the month overview (this month against the same days last month), milestones (levels for revenue per visit, month revenue and MER), urgent missions, sales and content target progress (pure) |
+| `site/js/views/gameViews.js` | Game view of Home (scene, monthly overview, milestones, quests, urgent missions, target bars) and the menu's player card |
+| `site/css/game.css` | Game view sizes shared by every look, under `:root[data-game]`; loaded last |
+| `site/css/game-paper.css`, `game-pastel.css`, `game-desktop.css` | One file per game look (`data-game="paper"`, `"pastel"`, `"desktop"`); the desktop look has two colourways under `data-skin`. Menu and card-title pictures come from `art()` in `gameViews.js`; the paper look swaps each for its watercolour version by `data-art`. Pixel art in `site/img/game/`, watercolour art in `site/img/game/paper/` |
 | `site/js/plan/planSeed.js` | Team names, the seeded to-do list, key dates, strategy sections, monthly targets and the example records |
 | `supabase/schema.sql` | Planning tables (research, ideas, idea_wall, items, launches, key_dates, strategy, targets, team, tasks, drafts) and `pulls` (the shared data pull), row level security, realtime |
 | `site/js/sources/meta.js` | Graph API client |
@@ -136,5 +140,6 @@ npm test                 # node --test tests/*.test.js
   - Shopify and Meta CSV parsers
 - `tests/planner.test.js` covers the planning rules and renders every planning screen.
 - `tests/calendar.test.js` covers the seeded to-do list, per-person calendar events, the `.ics` export, the SMS counter and the Calendar, drafter, Channels, Ask and login screens.
+- `tests/game.test.js` covers the game rules, the game Home page and that game styles stay scoped to the game view.
 - `tests/worker.test.js` runs the worker against a mocked Shopify API.
 - CI runs both on every push and pull request (`.github/workflows/ci.yml`).

@@ -51,7 +51,9 @@ export function calendar(M, state, ui) {
   const at = ui.calDay || day;                 // the day the week and day views are on
   const month = ui.teamMonth || day.slice(0, 7);
   const who = ui.calOwner ?? plan.me;          // '' = everyone
-  const events = calendarEvents(plan, who);
+  // Game view lays the calendar out like Google Calendar: kinds can be switched off, and a full day shows "+N more"
+  const game = !!ui.game, hidden = game ? ui.calHide || [] : [];
+  const events = calendarEvents(plan, who).filter((e) => !hidden.includes(e.kind));
   const byDate = {};
   // A task over several days is on every one of its days; those go first so the bars line up
   for (const e of events) {
@@ -66,9 +68,15 @@ export function calendar(M, state, ui) {
   const dayBtn = (date, label) => `<button class="cal-num" data-pact="cal-day" data-v="${date}" title="Open ${fmtDate(date)}">${label}</button>`;
   const addOn = (date) => `<button class="cal-add" data-pact="new" data-table="tasks" data-defaults="${esc(JSON.stringify({ due: date, owner: who }))}" aria-label="Add a task on ${fmtDate(date)}">+</button>`;
 
+  const MAX = 3;
+  const dayChips = (date) => {
+    const list = byDate[date] || [];
+    if (!game || list.length <= MAX + 1) return list.map(eventChip).join('');
+    return `${list.slice(0, MAX).map(eventChip).join('')}<button class="cal-more" data-pact="cal-day" data-v="${date}" aria-label="${list.length - MAX} more on ${fmtDate(date)}, open the day">+${list.length - MAX} more</button>`;
+  };
   const cell = ({ date, inMonth }) => `<div class="cal-day${inMonth ? '' : ' out'}${date === day ? ' today' : ''}" data-dropfield="date" data-dropvalue="${date}">
       <div class="cal-top">${dayBtn(date, Number(date.slice(8)))}${addOn(date)}</div>
-      ${(byDate[date] || []).map(eventChip).join('')}
+      ${dayChips(date)}
     </div>`;
   const weekCol = (n) => {
     const date = addDays(shown.start, n), list = byDate[date] || [];
@@ -95,9 +103,11 @@ export function calendar(M, state, ui) {
   const unit = view === 'month' ? 'month' : view;
   const title = view === 'month' ? monthLabel(month) : view === 'week' ? `${shortDay(shown.start)} to ${shortDay(shown.end)}` : longDate(at);
   const onToday = view === 'month' ? month === day.slice(0, 7) : view === 'week' ? shown.start === wk.start : at === day;
+  const gNav = `<div class="cal-nav"><button class="btn" data-pact="cal-shift" data-v="0"${onToday ? ' aria-current="date"' : ''}>Today</button><button class="btn" data-pact="cal-shift" data-v="-1" aria-label="Previous ${unit}">‹</button><button class="btn" data-pact="cal-shift" data-v="1" aria-label="Next ${unit}">›</button><b class="serif cal-month">${title}</b></div>`;
+  const kinds = `<div class="g-kinds" role="group" aria-label="Show on the calendar">${Object.entries(KIND_LABEL).map(([k, l]) => `<button class="g-kind k-${k}" data-pact="cal-kind" data-v="${k}" aria-pressed="${!hidden.includes(k)}"><i></i>${l}</button>`).join('')}</div>`;
   const nav = `<div class="cal-nav"><button class="btn" data-pact="cal-shift" data-v="-1" aria-label="Previous ${unit}">‹</button><b class="serif cal-month">${title}</b><button class="btn" data-pact="cal-shift" data-v="1" aria-label="Next ${unit}">›</button>${onToday ? '' : '<button class="btn" data-pact="cal-shift" data-v="0">Today</button>'}</div>`;
   const stat = (label, n, cls = '') => `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${n}</div></div>`;
-  const legend = `<div class="legend small" style="margin:12px 0 0">${Object.entries(KIND_LABEL).map(([k, l]) => `<span><i class="k-${k}"></i>${l}</span>`).join('')}<span class="muted">Crossed out = done. Drag a task or an idea to another day to move it. A shaded bar is a task over several days</span></div>`;
+  const legend = game ? '<div class="small muted" style="margin:12px 0 0">Crossed out = done. Drag a task or an idea to another day to move it. A bar across days is a task over several days</div>' : `<div class="legend small" style="margin:12px 0 0">${Object.entries(KIND_LABEL).map(([k, l]) => `<span><i class="k-${k}"></i>${l}</span>`).join('')}<span class="muted">Crossed out = done. Drag a task or an idea to another day to move it. A shaded bar is a task over several days</span></div>`;
   const wds = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   const main = view === 'month'
@@ -109,7 +119,8 @@ export function calendar(M, state, ui) {
 
   return `${head('Production', who ? `${esc(who)}'s calendar` : 'Team calendar', 'Tasks, content due dates, idea reminders, key dates and launches',
     `${addBtn('tasks', 'Add task', { owner: who, due: view === 'month' ? day : at })}<button class="btn" data-pact="export-ics" title="Download a calendar file for Google, Apple or Proton Calendar">Export .ics</button>`)}
-    <div class="cal-bar">${seg('Whose calendar', people, who, 'cal-owner')}${nav}${seg('Calendar view', VIEWS, view, 'cal-view')}</div>
+    ${game ? `<div class="cal-bar g-cal">${gNav}${seg('Whose calendar', people, who, 'cal-owner')}${seg('Calendar view', VIEWS, view, 'cal-view')}</div>${kinds}`
+      : `<div class="cal-bar">${seg('Whose calendar', people, who, 'cal-owner')}${nav}${seg('Calendar view', VIEWS, view, 'cal-view')}</div>`}
     <div class="kpis">${stat('Open tasks', open.length)}${stat('Due this week', open.filter((t) => t.due && t.due >= wk.start && t.due <= wk.end).length)}${stat('Overdue', late.length, late.length ? 'c-bad' : '')}${stat('Done', mine.length - open.length, 'c-good')}</div>
     ${main}
     ${late.length ? card(`${late.length} overdue`, `<div class="t-list">${late.map((t) => taskRow(t, day)).join('')}</div>`, 'move the date or tick it off', 'warn-card') : ''}

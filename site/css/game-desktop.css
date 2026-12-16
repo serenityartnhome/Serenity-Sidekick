@@ -1,0 +1,210 @@
+/* Game view: an early-2000s desktop look (title bars with window buttons, a task pane for the
+   menu, chunky progress bars, the rounded Nunito font) in soft pinks and lavenders. Every rule is under
+   :root[data-game="desktop"], which only exists after a viewer presses "Game view", so the normal view
+   is untouched. This is the "desktop" look (styles 3 and 4 in the menu): Strawberry milk is [data-skin="2"] and Rose is
+   [data-skin="5"]. They share one set of rules, and each [data-skin] block only changes the colour variables. Art in img/game/ is pixel art: one scene and icons cut from one sheet. */
+:root[data-game="desktop"] {
+  /* Base colours, overridden by each skin below: periwinkle title bars, pink menu, cream-pink windows */
+  --bg: #fbf3f8; --side-bg: #f3e4ef; --panel: #fff6f9; --panel-2: #f1e2ee;
+  --ink: #2a2850; --ink-2: #45426e; --ink-3: #5d5a86;
+  --line: #cbbfe6; --line-2: #a99fd6;
+  --jade: #4a50ad; --accent: #4a50ad; --jade-soft: rgba(74, 80, 173, .14);
+  --rose: #fde6ef; --rose-2: #e58fb4; --rose-ink: #8a2f5c;
+  --win: #7d84d6; --bar: linear-gradient(180deg, #7a81d6, #686fca 45%, #555cb6); --bar-ink: #ffffff; --bar-shadow: #3a3f8a;
+  --wb: #c9ccf3; --wc: #f08aa6;
+  --pane: linear-gradient(180deg, #fbe3ee, #f1dcf3); --side-ink: #2a2850; --side-hover: rgba(255, 255, 255, .65);
+  --on-bg: #f9c6dc; --on-ink: #2a2850; --on-edge: #e58fb4; --pg-on: #ffffff; --pg-on-ink: #2a2850;
+  --title: #3a3f9a; --link: #3a3f9a; --btn-edge: #7d84d6; --btn-ring: #c3c7f5; --btn-glow: #f6a9c6;
+  --start: linear-gradient(180deg, #ffd0e2, #f7a4c2); --start-ink: #4a1030; --start-edge: #d9739c; --start-shadow: none;
+  --chunk: #8fcf7a; --chunk-edge: #4f8f3c; --sel: #e58fb4; --scene-edge: #7d84d6;
+
+  --jade-ink: #ffffff;
+  --cinnabar: #b3261a; --cinnabar-soft: rgba(179, 38, 26, .12);
+  --gold: #7a5a00; --gold-soft: rgba(226, 200, 34, .25);
+  --good: #1a6e1a; --warn: #7a5a00; --bad: #b3261a; --muted: var(--ink-3);
+  --face: linear-gradient(180deg, #ffffff, var(--panel) 86%, var(--panel-2));
+  --font: 'Nunito', 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Nunito', 'Hanken Grotesk', system-ui, sans-serif;
+  --r: 3px; --radius: 8px; --cp: 14px;
+  --paper-shadow: 2px 2px 6px rgba(42, 40, 80, .22);
+  color-scheme: light;
+}
+/* Menu style 3, Strawberry milk: pale pink title bars with dark writing, pink progress blocks */
+:root[data-game="desktop"][data-skin="2"] {
+  --bg: #fff5f8; --side-bg: #ffe6ee; --panel: #fffafb; --panel-2: #fbe4ec;
+  --ink: #3a1f2e; --ink-2: #5a3246; --ink-3: #74495e; --line: #f0bfd0; --line-2: #dd8fae;
+  --jade: #a52d63; --accent: #a52d63; --jade-soft: rgba(165, 45, 99, .12);
+  --win: #e88fb3; --bar: linear-gradient(180deg, #ffe0ec, #fbbdd4 50%, #f6a3c3); --bar-ink: #5a1f45; --bar-shadow: transparent;
+  --wb: #ffffff; --wc: #e0527f;
+  --pane: linear-gradient(180deg, #fff0f5, #ffdfea); --side-ink: #3a1f2e;
+  --on-bg: #f8a9c8; --on-ink: #3a1f2e; --on-edge: #d9739c; --pg-on: #ffffff; --pg-on-ink: #3a1f2e;
+  --title: #a52d63; --link: #a52d63; --btn-edge: #d77aa0; --btn-ring: #f8c4d8; --btn-glow: #f6a9c6;
+  --start: linear-gradient(180deg, #d95686, #b83868); --start-ink: #ffffff; --start-edge: #8f2550; --start-shadow: 1px 1px 1px rgba(0, 0, 0, .4);
+  --chunk: #f48fb1; --chunk-edge: #b3497a; --sel: #e0527f; --scene-edge: #e88fb3;
+}
+/* Menu style 4, Rose desktop: the bold one. Hot pink title bars and a deep pink menu with white writing */
+:root[data-game="desktop"][data-skin="5"] {
+  --bg: #ffffff; --side-bg: #fbdcea; --panel: #fdeef5; --panel-2: #f6d9e7;
+  --ink: #2b0f1f; --ink-2: #4a2238; --ink-3: #663a52; --line: #e4b3cb; --line-2: #c77aa3;
+  --jade: #a8296c; --accent: #a8296c; --jade-soft: rgba(168, 41, 108, .12);
+  --win: #b93178; --bar: linear-gradient(180deg, #cf4a90, #c03a82 12%, #b02e75 50%, #96245f); --bar-ink: #ffffff; --bar-shadow: #5c0f39;
+  --wb: #e58fc0; --wc: #e04a2c;
+  --pane: linear-gradient(180deg, #b8427f, #96306a); --side-ink: #ffffff; --side-hover: rgba(255, 255, 255, .2);
+  --on-bg: #ffffff; --on-ink: #a8296c; --on-edge: #ffffff; --pg-on: rgba(74, 10, 48, .5); --pg-on-ink: #ffffff;
+  --title: #8c1d5c; --link: #8c1d5c; --btn-edge: #8c1d5c; --btn-ring: #f0a8cd; --btn-glow: #f8b636;
+  --start: linear-gradient(180deg, #5eac56 0%, #3c8a34 12%, #3a9434 50%, #2c7a27 100%); --start-ink: #ffffff; --start-edge: #1f5a1b; --start-shadow: 1px 1px 1px rgba(0, 0, 0, .5);
+  --chunk: #f06aa8; --chunk-edge: #a8296c; --sel: #c03a82; --scene-edge: #5c0f39;
+}
+:root[data-game="desktop"] body { font-size: 15px; background: var(--bg); }
+:root[data-game="desktop"] ::selection { background: var(--sel); color: #fff; }
+
+/* ---------- type ---------- */
+:root[data-game="desktop"] h3, :root[data-game="desktop"] #page-title, :root[data-game="desktop"] .week-title, :root[data-game="desktop"] .home-title,
+:root[data-game="desktop"] .sheet > header h3, :root[data-game="desktop"] .w-title, :root[data-game="desktop"] .ask-panel h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0; }
+:root[data-game="desktop"] h3 { font-size: 16px; line-height: 1.25; }
+:root[data-game="desktop"] #page-title, :root[data-game="desktop"] .week-title, :root[data-game="desktop"] .home-title { font-size: 28px; color: var(--title); }
+:root[data-game="desktop"] .kpi .value, :root[data-game="desktop"] .hk .value { font-family: var(--font); font-weight: 700; font-size: 26px; }
+:root[data-game="desktop"] .small { font-size: 13.5px; }
+
+/* ---------- menu: the task pane ---------- */
+:root[data-game="desktop"] .side { background: var(--pane); border-right: 1px solid var(--win); gap: 6px; padding: 8px 12px 8px; }
+:root[data-game="desktop"] .side .logo { width: 92px; margin: 0 auto; background: var(--side-ink); }
+:root[data-game="desktop"] #player { padding: 6px 10px; background: #fff; border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--paper-shadow); }
+:root[data-game="desktop"] .pl-due { margin-top: 4px; color: var(--link); }
+:root[data-game="desktop"] .pl-due::before { background: var(--link); }
+/* The sleeping cat only joins the menu on a screen tall enough to fit the whole menu and the cat */
+@media (min-height: 980px) and (min-width: 901px) {
+  :root[data-game="desktop"] .side { background: url(../img/game/cat.png) center bottom 10px / 96px auto no-repeat, var(--pane); }
+  :root[data-game="desktop"] .mast-tools { margin-bottom: 96px; }
+}
+:root[data-game="desktop"] .mast-tools { background: none; gap: 4px; }
+:root[data-game="desktop"] #pull-now { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+:root[data-game="desktop"] .pl-av { background: var(--rose); border-color: var(--rose-2); color: var(--rose-ink); font-weight: 700; }
+:root[data-game="desktop"] .pl-top b { font-weight: 700; font-size: 15px; color: var(--ink); }
+:root[data-game="desktop"] #sections { margin: 0; gap: 1px; }
+:root[data-game="desktop"] #sections button { color: var(--side-ink); }
+:root[data-game="desktop"] #sections .sec { min-height: 28px; border-radius: var(--r); padding: 3px 10px; font-weight: 700; border: 1px solid transparent; }
+:root[data-game="desktop"] .pages { margin: 1px 0 3px 18px; gap: 0; border-left-color: var(--on-edge); }
+:root[data-game="desktop"] #sections .sec[aria-expanded]::after { content: ''; width: 7px; height: 7px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s var(--ease); }
+:root[data-game="desktop"] #sections .sec[aria-expanded="false"]::after { transform: rotate(-45deg); }
+:root[data-game="desktop"] #sections .sec svg { color: var(--side-ink); }
+:root[data-game="desktop"] #sections .sec:hover { background: var(--side-hover); color: var(--side-ink); }
+:root[data-game="desktop"] #sections .sec.on { background: var(--on-bg); color: var(--on-ink); border-color: var(--on-edge); box-shadow: none; }
+:root[data-game="desktop"] #sections .sec.on svg { color: var(--on-ink); }
+:root[data-game="desktop"] #sections .pg { min-height: 25px; padding: 2px 10px; border-radius: var(--r); color: var(--side-ink); }
+:root[data-game="desktop"] #sections .pg:hover { background: var(--side-hover); color: var(--side-ink); text-decoration: underline; }
+:root[data-game="desktop"] #sections .pg.on { background: var(--pg-on); color: var(--pg-on-ink); font-weight: 700; }
+:root[data-game="desktop"] #sections .pg.on::before { background: var(--pg-on-ink); }
+:root[data-game="desktop"] .side-foot .quiet, :root[data-game="desktop"] #skins, :root[data-game="desktop"] #skins .quiet { color: var(--side-ink); }
+:root[data-game="desktop"] .side-foot .quiet:hover { color: var(--side-ink); text-decoration: underline; }
+/* The style picker */
+:root[data-game="desktop"] #skins { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 13.5px; }
+:root[data-game="desktop"] #skins[hidden] { display: none; }
+:root[data-game="desktop"] #skins .quiet { min-width: 26px; min-height: 24px; padding: 2px 6px; border: 1px solid transparent; border-radius: var(--r); }
+:root[data-game="desktop"] #skins .quiet[aria-pressed="true"] { background: var(--on-bg); color: var(--on-ink); border-color: var(--on-edge); font-weight: 700; }
+/* Pull data is the start-style button */
+:root[data-game="desktop"] #pull-now { background: var(--start); border: 1px solid var(--start-edge); border-radius: 6px; color: var(--start-ink); font: 700 16px var(--serif); text-shadow: var(--start-shadow); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 1px 1px 3px rgba(0, 0, 0, .25); }
+:root[data-game="desktop"] #pull-now:hover { background: var(--start); color: var(--start-ink); filter: brightness(1.06); }
+:root[data-game="desktop"] #sub { background: linear-gradient(180deg, #ffffff, var(--panel-2)); border-bottom: 1px solid var(--line-2); }
+
+/* ---------- windows: every card gets a title bar ---------- */
+:root[data-game="desktop"] .card { padding: var(--cp); border: 3px solid var(--win); border-radius: 8px 8px 3px 3px; box-shadow: var(--paper-shadow); }
+:root[data-game="desktop"] .kpi, :root[data-game="desktop"] .hk, :root[data-game="desktop"] .verdict, :root[data-game="desktop"] .marvel-sum .cell,
+:root[data-game="desktop"] .chain .step, :root[data-game="desktop"] .w-note { background: #fff; border: 1px solid var(--line-2); border-radius: var(--r); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, .1); }
+:root[data-game="desktop"] .banner { background: #ffffe1; border: 1px solid var(--ink); border-radius: var(--r); box-shadow: var(--paper-shadow); }
+:root[data-game="desktop"] .card > header, :root[data-game="desktop"] .card.fold > summary { align-items: center; margin: calc(var(--cp) * -1) calc(var(--cp) * -1) 12px; padding: 5px 8px 6px 10px; min-height: 32px; color: var(--bar-ink); background: var(--bar); border-radius: 5px 5px 0 0; }
+:root[data-game="desktop"] .card.fold:not([open]) > summary { margin-bottom: calc(var(--cp) * -1); }
+:root[data-game="desktop"] .card > header h3, :root[data-game="desktop"] .card.fold > summary h3, :root[data-game="desktop"] .card.fold > summary:hover h3 { color: var(--bar-ink); font-size: 15px; text-shadow: 1px 1px 1px var(--bar-shadow); }
+:root[data-game="desktop"] .card > header .small, :root[data-game="desktop"] .card > header .muted, :root[data-game="desktop"] .card > header .linkish,
+:root[data-game="desktop"] .card.fold > summary .small { color: var(--bar-ink); font-size: 13px; }
+:root[data-game="desktop"] .card > header .linkish { text-decoration: underline; text-underline-offset: 3px; }
+/* The minimise button folds the window down to its title bar */
+:root[data-game="desktop"] .card > header > .g-min { position: relative; flex: none; padding: 0; border: 0; cursor: pointer; width: 15px; height: 15px; margin-left: 10px; border-radius: 3px; background: linear-gradient(var(--win), var(--win)) 3px 9px / 9px 3px no-repeat, var(--wb); box-shadow: 0 0 0 1px #fff; }
+:root[data-game="desktop"] .card > header > .small { margin-left: auto; }
+/* A window inside a window is a plain group box */
+:root[data-game="desktop"] .card .card { padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: none; }
+:root[data-game="desktop"] .card .card > header { margin: 0 0 10px; padding: 0; min-height: 0; color: var(--ink); background: none; border-radius: 0; }
+:root[data-game="desktop"] .card .card > header h3 { color: var(--title); text-shadow: none; }
+:root[data-game="desktop"] .card .card > header .small, :root[data-game="desktop"] .card .card > header .muted, :root[data-game="desktop"] .card .card > header .linkish { color: var(--ink-2); }
+:root[data-game="desktop"] .card .card > header > .g-min { display: none; }
+:root[data-game="desktop"] .w-note.due { background: var(--rose); border-color: var(--rose-2); }
+:root[data-game="desktop"] .linkish { color: var(--link); }
+:root[data-game="desktop"] .card > header .linkish { color: var(--bar-ink); }
+
+/* ---------- buttons and fields ---------- */
+:root[data-game="desktop"] .btn { border-radius: var(--r); border: 1px solid var(--btn-edge); padding-left: 14px; padding-right: 14px; font-weight: 400; font-size: 14px; color: var(--ink); background: var(--face); }
+:root[data-game="desktop"] .btn:hover { background: var(--face); color: var(--ink); box-shadow: inset 0 0 0 2px var(--btn-glow); }
+:root[data-game="desktop"] .btn:active { background: var(--panel-2); }
+:root[data-game="desktop"] .btn.primary { background: var(--face); border-color: var(--btn-edge); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 2px var(--btn-ring); }
+:root[data-game="desktop"] .btn.primary:hover { background: var(--face); border-color: var(--btn-edge); color: var(--ink); box-shadow: inset 0 0 0 2px var(--btn-glow); }
+:root[data-game="desktop"] .btn.danger { color: var(--bad); }
+:root[data-game="desktop"] .quiet { font-size: 14px; }
+:root[data-game="desktop"] select, :root[data-game="desktop"] input[type="text"], :root[data-game="desktop"] input[type="number"], :root[data-game="desktop"] input[type="password"],
+:root[data-game="desktop"] input[type="date"], :root[data-game="desktop"] input[type="email"], :root[data-game="desktop"] textarea { background: #fff; color: var(--ink); border: 1px solid var(--line-2); border-radius: 0; }
+:root[data-game="desktop"] input[type="checkbox"], :root[data-game="desktop"] input[type="radio"] { accent-color: var(--jade); width: 17px; height: 17px; }
+:root[data-game="desktop"] .tag { border-radius: 2px; background: #fff; border: 1px solid var(--line); }
+:root[data-game="desktop"] .avatar { background: var(--rose); border-color: var(--rose-2); color: var(--rose-ink); }
+:root[data-game="desktop"] .overlay { background: rgba(0, 0, 0, .4); }
+:root[data-game="desktop"] .sheet { background: var(--panel); border-left-color: var(--win); }
+:root[data-game="desktop"] .ask-fab { background: var(--start); color: var(--start-ink); border: 1px solid var(--start-edge); box-shadow: var(--paper-shadow); }
+:root[data-game="desktop"] .ask-panel { box-shadow: var(--paper-shadow); }
+:root[data-game="desktop"] .ask-out { border-left-color: var(--line-2); }
+/* Rows that carry their own dark background keep light text */
+:root[data-game="desktop"] .psheet tr.sec-rev th, :root[data-game="desktop"] .psheet tr.sec-exp th, :root[data-game="desktop"] .psheet tr.sec-profit th,
+:root[data-game="desktop"] .s-vc, :root[data-game="desktop"] .s-loss { color: #ffffff; }
+
+/* ---------- game home ---------- */
+:root[data-game="desktop"] .g-art { display: block; flex: none; object-fit: contain; image-rendering: pixelated; user-select: none; pointer-events: none; }
+:root[data-game="desktop"] .g-home { display: flex; flex-direction: column; gap: 16px; max-width: 1180px; margin: 0 auto; }
+:root[data-game="desktop"] .g-home > * { margin-top: 0 !important; }
+:root[data-game="desktop"] .g-top { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+:root[data-game="desktop"] .g-top .head-act { margin: 0; }
+:root[data-game="desktop"] .g-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 16px; padding: 16px; border: 3px solid var(--scene-edge); border-radius: var(--radius); box-shadow: var(--paper-shadow); overflow: hidden; background: #c9c2f3; }
+:root[data-game="desktop"] .g-scene { position: absolute; inset: 0; background: url(../img/game/scene.jpg) left center / cover no-repeat; image-rendering: pixelated; }
+:root[data-game="desktop"] .g-stack { position: relative; grid-column: 2; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+:root[data-game="desktop"] .g-stat { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+:root[data-game="desktop"] .g-stat .g-art { width: 44px; height: 44px; }
+:root[data-game="desktop"] .g-stat > div { display: flex; flex-direction: column; min-width: 0; }
+:root[data-game="desktop"] .g-stat-label { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+:root[data-game="desktop"] .g-stat-value { font-size: 26px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root[data-game="desktop"] .g-lv { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+:root[data-game="desktop"] .g-delta { font-weight: 700; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+:root[data-game="desktop"] .g-delta.up { color: var(--good); }
+:root[data-game="desktop"] .g-delta.down { color: var(--bad); }
+:root[data-game="desktop"] .g-overview > .small { display: block; margin-top: 8px; }
+:root[data-game="desktop"] .g-miles { display: flex; flex-direction: column; gap: 12px; }
+:root[data-game="desktop"] .g-mile { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root[data-game="desktop"] .g-mile.off { padding: 8px 10px; border: 1px dashed var(--line); border-radius: var(--r); }
+:root[data-game="desktop"] .g-mile-bar { display: flex; align-items: center; gap: 8px; }
+:root[data-game="desktop"] .g-mile-bar .g-bar { flex: 1; }
+:root[data-game="desktop"] .g-mile-bar .g-art { width: 34px; height: 34px; margin: -8px 0; }
+:root[data-game="desktop"] .g-pips { display: inline-flex; gap: 3px; }
+:root[data-game="desktop"] .g-pips i { width: 9px; height: 9px; border-radius: 1px; background: #fff; border: 1px solid #686868; }
+:root[data-game="desktop"] .g-pips i.on { background: var(--chunk); border-color: var(--chunk-edge); }
+:root[data-game="desktop"] .g-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+:root[data-game="desktop"] .g-bar { height: 18px; padding: 2px; border-radius: 4px; background: #fff; border: 1px solid #686868; box-shadow: inset 1px 1px 2px rgba(0, 0, 0, .2); overflow: hidden; }
+/* Chunky green blocks, as on an old progress bar */
+:root[data-game="desktop"] .g-bar i { display: block; height: 100%; min-width: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .55), transparent 45%, rgba(0, 0, 0, .12)), repeating-linear-gradient(90deg, var(--chunk) 0 9px, #fff 9px 11px); transition: width .6s var(--ease); }
+:root[data-game="desktop"] .g-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+:root[data-game="desktop"] .g-mission { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 68px; padding: 10px 14px; font: inherit; text-align: left; color: var(--ink); background: #fff; border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer; }
+:root[data-game="desktop"] .g-mission:hover { background: var(--rose); border-color: var(--rose-2); }
+:root[data-game="desktop"] .g-mission:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-game="desktop"] .g-mission .g-art { width: 48px; height: 48px; }
+:root[data-game="desktop"] .g-mission b { display: block; font-weight: 700; }
+:root[data-game="desktop"] .g-mission .small { color: var(--ink-2); }
+:root[data-game="desktop"] .g-quests .mini-task { padding: 12px 0; } :root[data-game="desktop"] .g-quests .mini-task .linkish { font-size: 16px; overflow-wrap: anywhere; }
+:root[data-game="desktop"] .g-goal { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 0; }
+:root[data-game="desktop"] .g-goal > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+:root[data-game="desktop"] .g-goal .g-art { width: 48px; height: 48px; }
+:root[data-game="desktop"] .g-goal.slim { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  :root[data-game="desktop"] .g-stage { grid-template-columns: minmax(0, 1fr); padding: 0 12px 12px; }
+  :root[data-game="desktop"] .g-scene { position: static; height: min(52vw, 280px); margin: 0 -12px; background-position: left 60%; }
+  :root[data-game="desktop"] .g-stack { grid-column: 1; }
+  :root[data-game="desktop"] #page-title, :root[data-game="desktop"] .week-title, :root[data-game="desktop"] .home-title { font-size: 26px; }
+}
+@media (max-width: 480px) {
+  :root[data-game="desktop"] .g-mission { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  :root[data-game="desktop"] .g-mission .g-art { width: 40px; height: 40px; }
+  :root[data-game="desktop"] .g-home .mini-task .meta { white-space: normal; text-align: right; }
+}

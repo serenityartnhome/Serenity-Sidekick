@@ -655,6 +655,7 @@ th.num, td.num { padding-right: 0; padding-left: 10px; }
 .post-meta { font-size: 10.5px; color: var(--ink-3); display: flex; gap: 12px; flex-wrap: wrap; }
 .post .btn { border: 0; padding: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--ink-3); }
 .embed { width: 100%; max-width: 360px; height: 560px; border: 1px solid var(--line); background: var(--bg); align-self: center; }
+.inspo-frame { display: block; width: 100%; height: calc(100vh - 130px); min-height: 520px; border: 0; background: transparent; }
 .draft-wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 360px); gap: 48px; align-items: start; }
 .draft-list { padding: 0; }
 .draft-line { display: block; width: 100%; font: inherit; text-align: left; color: var(--ink-2); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 13px 0; cursor: pointer; }

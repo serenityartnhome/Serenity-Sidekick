@@ -226,7 +226,100 @@ def save_shared_pull(raw):
     return {"ok": True}
 
 
-API = {"/api/claude/draft": claude_draft, "/api/claude/ask": claude_ask, "/api/klaviyo/draft": klaviyo_push}
+# ---------------------------------------------------------------- Inspo library
+# The saved Instagram posts. The folder sits outside the project; site/private/inspo links to it.
+INSPO = SITE / "private" / "inspo"
+
+
+def inspo_update(_req):
+    """Start the library's own updater detached; the page follows it through inspo/status.json."""
+    script = INSPO / "update.py"
+    if not script.exists():
+        return {"ok": False, "error": "The inspo library is not on this computer."}
+    with open(INSPO.resolve() / "update.log", "ab") as log:
+        subprocess.Popen([sys.executable, str(script.resolve())], cwd=str(INSPO.resolve()), start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+    time.sleep(1)
+    return {"ok": True}
+
+
+def inspo_edit(req):
+    """Keep a category the team corrected. It wins over Claude's sorting, now and after updates."""
+    folder = INSPO.resolve()
+    code, key, value = (str(req.get(k) or "") for k in ("code", "key", "value"))
+    try:
+        known = {p["code"] for p in json.loads((folder / "library.json").read_text(encoding="utf-8"))}
+        options = json.loads((folder / "options.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": False, "error": "The inspo library is not on this computer."}
+    if code not in known or value not in options.get(key, []):
+        return {"ok": False, "error": "That is not a category the library uses."}
+    path = folder / "edits.json"
+    edits = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    edits.setdefault(code, {})[key] = value
+    write_atomic(path, json.dumps(edits, indent=1).encode())
+    built = subprocess.run([sys.executable, str(folder / "build_page.py")], check=False, cwd=str(folder), capture_output=True, timeout=60)
+    return {"ok": True} if built.returncode == 0 else {"ok": False, "error": "Saved, but the page could not be rebuilt."}
+
+
+def inspo_batch(req):
+    """Make posts in the background: a new batch, or one draft again with a change. batch/status.json follows it."""
+    folder = INSPO.resolve()
+    if not (folder / "batch.py").exists():
+        return {"ok": False, "error": "The post maker is not on this computer."}
+    try:
+        status = json.loads((folder / "batch" / "status.json").read_text(encoding="utf-8"))
+        if status.get("running"):
+            os.kill(int(status.get("pid") or 0) or os.getpid(), 0)   # raises if that batch is no longer alive
+            return {"ok": False, "error": "Posts are already being made. Wait for them to finish."}
+    except (OSError, ValueError):
+        pass
+    text = lambda k: " ".join(str(req.get(k) or "").split())[:400]
+    if req.get("redo"):
+        if not inspo_draft_path(folder, req["redo"]):
+            return {"ok": False, "error": "That draft is not here any more."}
+        args = [f"--redo={req['redo']}", f"--note={text('note')}"]
+    else:
+        count = req.get("count")
+        args = [str(count if type(count) is int and 1 <= count <= 10 else 6), f"--about={text('about')}"]
+    with open(folder / "batch" / "batch.log", "ab") as log:
+        subprocess.Popen([sys.executable, str(folder / "batch.py"), *args], cwd=str(folder), start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+    time.sleep(1)
+    return {"ok": True}
+
+
+def inspo_draft_path(folder, name):
+    """The draft's file, only for a name that is really in the drafts folder."""
+    drafts = folder / "batch" / "drafts"
+    if not drafts.is_dir() or name not in [p.name for p in drafts.iterdir()]:
+        return None
+    path = drafts / name / "draft.json"
+    return path if path.exists() else None
+
+
+def inspo_draft(req):
+    """Keep the team's answer on a draft: Yes, No, a note, the caption, or that Jiali checked it."""
+    folder = INSPO.resolve()
+    path = inspo_draft_path(folder, req.get("name"))
+    if not path:
+        return {"ok": False, "error": "That draft is not here any more."}
+    draft = json.loads(path.read_text(encoding="utf-8"))
+    if req.get("verdict") in ("", "Yes", "No"):
+        draft["verdict"] = req["verdict"]
+    if isinstance(req.get("jiali"), bool):
+        draft["jiali"] = req["jiali"]
+    for key in ("note", "caption"):
+        if isinstance(req.get(key), str):
+            draft[key] = req[key].strip()[:3000]
+    write_atomic(path, json.dumps(draft, ensure_ascii=False, indent=1).encode())
+    subprocess.run([sys.executable, str(folder / "build_page.py")], check=False, cwd=str(folder), capture_output=True, timeout=60)
+    return {"ok": True}
+
+
+API = {"/api/claude/draft": claude_draft, "/api/claude/ask": claude_ask, "/api/klaviyo/draft": klaviyo_push,
+       "/api/inspo/update": inspo_update, "/api/inspo/edit": inspo_edit,
+       "/api/inspo/batch": inspo_batch, "/api/inspo/draft": inspo_draft}
 
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1")

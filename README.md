@@ -36,6 +36,8 @@ The menu follows how the business runs: Home, then one section per workflow from
 
 Each workflow's Overview shows its steps, its open tasks for the whole team, its ideas and its numbers.
 
+**Game view** (bottom of the menu) shows the same dashboard in a game style, with four styles to pick from under **Style** at the bottom of the menu (1 hand-painted watercolour, 2 pastel windows, 3 and 4 an early-2000s desktop look in two pinks) and a little picture for every menu section: tasks are quests, revenue per visit, revenue this month and MER each have a level, customers waiting and unsent orders are urgent missions, and targets are progress bars. It changes how things look, never the data.
+
 
 ## Where the data comes from
 

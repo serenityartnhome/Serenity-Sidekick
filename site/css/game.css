@@ -1,0 +1,77 @@
+/* Game view: what every style shares. The looks themselves live in game-paper.css (style 1,
+   hand-painted), game-pastel.css (style 2, pastel windows) and game-desktop.css (styles 3 and 4,
+   an early-2000s desktop in two pinks). Every rule in all four files is under
+   :root[data-game], which only exists after a viewer presses "Game view", so the normal view
+   is untouched. This file comes last, so its menu sizes win: the menu has to fit a laptop
+   screen without scrolling. It sets sizes only, never colours. */
+:root[data-game] .side { gap: 6px; padding: 8px 12px 8px; }
+:root[data-game] .side .logo { width: 92px; margin: 0 auto; }
+:root[data-game] #player { padding: 6px 10px; }
+:root[data-game] .pl-due { margin-top: 4px; }
+:root[data-game] #sections { margin: 0; gap: 1px; }
+:root[data-game] #sections .sec { min-height: 28px; padding: 3px 10px; }
+:root[data-game] #sections .sec svg { width: 16px; height: 16px; }
+:root[data-game] #sections .pg { min-height: 25px; padding: 2px 10px; }
+:root[data-game] .pages { margin: 1px 0 3px 18px; gap: 0; }
+:root[data-game] .mast-tools { gap: 4px; }
+:root[data-game] #pull-now { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+/* The open section folds its pages away when clicked: the arrow shows which way */
+:root[data-game] #sections .sec[aria-expanded]::after { content: ''; width: 7px; height: 7px; margin-left: auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s var(--ease); }
+:root[data-game] #sections .sec[aria-expanded="false"]::after { transform: rotate(-45deg); }
+/* The style picker */
+:root[data-game] #skins { display: flex; align-items: center; gap: 2px; padding: 0 4px; font-size: 13.5px; }
+:root[data-game] #skins[hidden] { display: none; }
+:root[data-game] #skins .quiet { min-width: 23px; min-height: 24px; padding: 2px 4px; border: 1px solid transparent; border-radius: 4px; }
+/* Small pictures in the menu and in card titles */
+:root[data-game] .g-ico { width: 22px; height: 22px; image-rendering: auto; }
+:root[data-game] #sections .sec .g-ico { width: 26px; height: 26px; margin: -5px 0; }
+:root[data-game] .card h3 .g-ico { display: inline-block; width: 24px; height: 24px; margin: -6px 7px -6px 0; vertical-align: middle; }
+/* Minimise: app.js adds the button to each window's title bar; a folded window keeps only the bar */
+:root[data-game] .card > header > .g-min::after { content: ''; position: absolute; inset: -10px; }
+:root[data-game] .card > header > .g-min:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:root[data-game] .card.g-closed > :not(header) { display: none; }
+:root[data-game] .card.g-closed > header { margin-bottom: calc(-1 * var(--cp, 14px)); border-radius: inherit; }
+:root[data-game] .card.g-closed { align-self: start; }
+:root[data-game] .g-stack .card.g-closed { align-self: stretch; }
+/* Calendar, laid out like Google Calendar: Today and the arrows on the left, the kinds as switches,
+   filled colour chips, today's number in a filled circle and "+N more" on a full day */
+:root[data-game] .cal-bar.g-cal { justify-content: flex-start; gap: 10px 14px; margin-bottom: 12px; }
+:root[data-game] .g-cal .cal-nav { gap: 6px; margin-right: auto; }
+:root[data-game] .g-cal .cal-nav .btn { min-width: 38px; font-size: 18px; }
+:root[data-game] .g-cal .cal-nav .btn[data-v="0"] { font-size: 14px; font-weight: 700; padding-left: 14px; padding-right: 14px; }
+:root[data-game] .g-cal .cal-month { min-width: 0; margin-left: 10px; text-align: left; font-size: 22px; font-weight: 700; }
+:root[data-game] .g-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+:root[data-game] .g-kind { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 4px 12px 4px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--ink); font: 600 13px var(--font); cursor: pointer; }
+:root[data-game] .g-kind i { width: 16px; height: 16px; border-radius: 5px; background: var(--ev); box-shadow: inset 0 0 0 2px var(--ev-ink); }
+:root[data-game] .g-kind[aria-pressed="false"] { color: var(--ink-3); }
+:root[data-game] .g-kind[aria-pressed="false"] i { background: none; }
+:root[data-game] .k-task { --ev: #cfdcff; --ev-ink: #1d2a5c; }
+:root[data-game] .k-content { --ev: #ffe3a3; --ev-ink: #523800; }
+:root[data-game] .k-idea { --ev: #cdebcf; --ev-ink: #1c4521; }
+:root[data-game] .k-date { --ev: #ffc9d8; --ev-ink: #6b1230; }
+:root[data-game] .k-launch { --ev: #e3d4ff; --ev-ink: #3b1f73; }
+:root[data-game] .team-cal .cal-wd { text-align: center; text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+:root[data-game] .team-cal .cal-day.today, :root[data-game] .wk-day.today { background: none; }
+:root[data-game] .team-cal .cal-day.today button.cal-num, :root[data-game] .wk-day.today button.cal-num { background: var(--accent); color: #fff; }
+:root[data-game] button.cal-num { min-width: 26px; height: 26px; border-radius: 50%; font-weight: 700; }
+:root[data-game] .cal-more { margin: 0 6px; padding: 1px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font: 700 12px var(--font); text-align: left; cursor: pointer; }
+:root[data-game] .cal-more:hover, :root[data-game] .cal-more:focus-visible { background: var(--panel-2); color: var(--ink); }
+:root[data-game] .wk-head { flex-direction: column; gap: 2px; position: relative; }
+:root[data-game] .wk-head .small { text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+:root[data-game] .wk-head button.cal-num { min-width: 38px; height: 38px; font-size: 20px; }
+:root[data-game] .wk-head .cal-add { position: absolute; top: 0; right: 0; }
+@media (min-width: 701px) {
+  :root[data-game] .team-cal .cal-day { min-height: 128px; padding: 4px 0 6px; gap: 2px; }
+  :root[data-game] .team-cal .cal-top { justify-content: center; position: relative; }
+  :root[data-game] .team-cal .cal-top .cal-add { position: absolute; right: 4px; }
+  :root[data-game] .team-cal .cal-ev { margin: 0 6px; padding: 1px 8px; border-radius: 6px; background: var(--ev); color: var(--ev-ink); font-size: 12px; font-weight: 600; line-height: 1.5; box-shadow: none; }
+  :root[data-game] .team-cal .cal-ev::before { content: none; }
+  :root[data-game] .team-cal .cal-ev:hover { text-decoration: none; filter: brightness(.95); }
+  :root[data-game] .team-cal .cal-ev.done { opacity: .6; text-decoration: line-through; }
+  :root[data-game] .team-cal .cal-day > .cal-ev.span { margin-left: 0; margin-right: 0; padding-left: 8px; border-radius: 0; background: var(--ev); color: var(--ev-ink); }
+  :root[data-game] .team-cal .cal-day > .cal-ev.span-first { margin-left: 6px !important; padding-left: 8px !important; border-radius: 6px 0 0 6px; }
+  :root[data-game] .team-cal .cal-day > .cal-ev.span-last { margin-right: 6px !important; border-radius: 0 6px 6px 0; }
+  :root[data-game] .team-cal .cal-day > .cal-ev.span-mid, :root[data-game] .team-cal .cal-day > .cal-ev.span-last { color: transparent; }
+  :root[data-game] .team-cal .wk-day > .cal-ev { margin: 0; padding: 4px 8px; }
+  :root[data-game] .team-cal .wk-day > .cal-ev.span { margin: 0; padding: 4px 8px; border-radius: 6px; color: var(--ev-ink); }
+}

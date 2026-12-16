@@ -171,13 +171,19 @@ create table if not exists public.drafts (
 -- The newest data pull, shared so every laptop shows the same sales and ads numbers.
 -- key 'connector' is what the dashboard reads; key 'store' is the saved history, so the
 -- next pull on any laptop only asks for the days since this one.
+-- key 'request' is someone asking for fresh numbers from a page that can't pull (the hosted
+-- copy): a computer running the dashboard locally takes it, pulls and shares the result.
 create table if not exists public.pulls (
-  key text primary key check (key in ('connector', 'store')),
+  key text primary key check (key in ('connector', 'store', 'request')),
   data jsonb not null,
   pulled_at timestamptz not null,
   pulled_by text,
   updated_at timestamptz not null default now()
 );
+
+-- A database made before 'request' existed: let the key in
+alter table public.pulls drop constraint if exists pulls_key_check;
+alter table public.pulls add constraint pulls_key_check check (key in ('connector', 'store', 'request'));
 
 -- Customers: one card per customer problem (email, website form, chat, unsent order)
 create table if not exists public.inquiries (

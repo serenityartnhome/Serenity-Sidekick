@@ -53,6 +53,7 @@ docs/                 setup, rules, architecture, README screenshots
 | `site/js/core/demo.js` | Deterministic demo dataset |
 | `site/js/plan/planner.js` | Planning rules: my queue, review queue, monthly plan, launches, key dates, outlier score, stale research, trends, hook bank, audit, brainstorm (pure) |
 | `site/js/plan/planStore.js` | Planning records in Supabase (team login) or on this computer (local mode: browser, `site/private/plan.json` and the git-ignored `site/data/team-plan.json`); first sign-in import of the team plan; the shared data pull; example data load/remove |
+| `site/js/plan/pullRequest.js` | Pull data from the hosted copy: when a computer takes a request and what the banner shows (pure) |
 | `site/js/plan/planUi.js` | Shared planning components, the edit sheet, the send-back prompt and the login screen |
 | `site/js/views/planViews.js` | Production screens: This week, Production, Review queue, Monthly plan, Launches, Key dates |
 | `site/js/views/researchViews.js` | Research & strategy screens: Research home, Outliers, Trends, Questions, Hook bank, Audit, Brainstorm, Strategy |

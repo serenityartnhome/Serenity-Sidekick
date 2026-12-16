@@ -25,7 +25,8 @@ import { todayPage, workflowPage } from './views/homeViews.js';
 import { questHome, playerCard, art, windowButtons, toggleWindow } from './views/gameViews.js';
 import { drafter, channels, ask, askContext, embedUrl, smsLine, smsInfo } from './views/draftViews.js';
 import { editor, prompt, login, requiredField } from './plan/planUi.js';
-import { plan, initPlan, saveRecord, insertMany, deleteRecord, signIn, signInWithGoogle, signInWithPassword, setPassword, signOut, setMe, loadExamples, removeExamples, onSharedPull, sharedPullInfo, getSharedPull, putSharedPull } from './plan/planStore.js';
+import { plan, initPlan, saveRecord, insertMany, deleteRecord, signIn, signInWithGoogle, signInWithPassword, setPassword, signOut, setMe, loadExamples, removeExamples, onSharedPull, sharedPullInfo, getSharedPull, putSharedPull, getPullRequest, putPullRequest, claimPullRequest } from './plan/planStore.js';
+import { shouldClaim, alreadyAnswered, pullView, fromLocalPull } from './plan/pullRequest.js';
 import { blankRecord, STATUSES, FORMATS, calendarEvents, toICS, shiftMonth, taskDone, tasksFor, wallDue, nextReminder, ownersOf, tidyTask, moveTask } from './plan/planner.js';
 import { esc, safeUrl, addDays, today } from './core/util.js';
 
@@ -201,8 +202,9 @@ function renderBanner() {
   $('#banner').innerHTML = html;
   const pullBtn = $('#pull-now');
   if (pullBtn) {
-    pullBtn.disabled = !!ui.pull?.running || !!ui.pullStarting;
-    pullBtn.textContent = pullBtn.disabled ? 'Pulling…' : 'Pull data';
+    pullBtn.disabled = (!!ui.pull?.running && !ui.pull.late) || !!ui.pullStarting;
+    pullBtn.textContent = !pullBtn.disabled ? 'Pull data' : ui.pull?.waiting ? 'Asked…' : 'Pulling…';
+    pullBtn.title = CAN_PULL ? 'Pull the latest Meta, Shopify and Klaviyo data (read-only, 5 to 10 minutes)' : 'Ask a team computer to pull the latest Meta, Shopify and Klaviyo data. Everyone signed in gets it.';
   }
 }
 
@@ -745,12 +747,19 @@ let pullTimer = null;
 
 function pullBanner(p) {
   const at = (iso) => new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+  const who = p.shared && p.by && p.by !== plan.me ? p.by : '';
+  if (p.waiting) {
+    const asked = `<b>Fresh numbers asked for</b>${who ? ` by ${esc(who)}` : ''} at ${esc(at(p.startedAt))}.`;
+    const cancel = ' <button class="btn" data-act="cancel-pull">Cancel</button>';
+    if (p.late) return `<div class="banner">${asked} No computer that can pull is on right now. The pull starts by itself as soon as the dashboard is opened on a laptop with Claude Code (double-click SerenityRefreshDashboard.html there). Until then these are the last numbers.${cancel}</div>`;
+    return `<div class="banner"><span class="spin"></span> ${asked} Waiting for a computer that can pull to pick it up.${cancel}</div>`;
+  }
   if (p.running) {
     const step = p.step ? ` Now: ${p.step}${p.calls ? ` (${p.calls} calls so far)` : ''}.` : '';
-    return `<div class="banner"><span class="spin"></span> <b>Pulling fresh data</b> from Meta, Shopify and Klaviyo since ${esc(at(p.startedAt))}. Only what is new since the last pull is fetched, so it takes 5 to 10 minutes. It loads here when done.${esc(step)}</div>`;
+    return `<div class="banner"><span class="spin"></span> <b>Pulling fresh data</b> from Meta, Shopify and Klaviyo${who ? ` on ${esc(who)}'s computer` : ''} since ${esc(at(p.startedAt))}. Only what is new since the last pull is fetched, so it takes 5 to 10 minutes. It loads here when done.${esc(step)}</div>`;
   }
-  if (p.ok) return `<div class="banner"><b>Fresh data loaded</b> at ${esc(at(p.finishedAt))}. ${esc(p.message || '')} <button class="btn" data-act="dismiss-pull">Dismiss</button></div>`;
-  return `<div class="banner err"><b>Data pull failed</b> at ${esc(at(p.finishedAt))}: ${esc(p.message || 'see site/private/pull.log')} Showing the last pull. <button class="btn" data-act="dismiss-pull">Dismiss</button></div>`;
+  if (p.ok) return `<div class="banner"><b>Fresh data loaded</b> at ${esc(at(p.finishedAt))}${who ? `, pulled on ${esc(who)}'s computer` : ''}. ${esc(p.message || '')} <button class="btn" data-act="dismiss-pull">Dismiss</button></div>`;
+  return `<div class="banner err"><b>Data pull failed</b> at ${esc(at(p.finishedAt))}${who ? ` on ${esc(who)}'s computer` : ''}: ${esc(p.message || 'see site/private/pull.log')} Showing the last pull. <button class="btn" data-act="dismiss-pull">Dismiss</button></div>`;
 }
 
 async function checkPull() {
@@ -760,12 +769,13 @@ async function checkPull() {
     if (!res.ok) return;
     p = await res.json();
   } catch { return; }
-  const wasRunning = ui.pull?.running;
+  const wasRunning = ui.pull?.running && !ui.pull.shared;
   // A pull stopped mid-run (laptop slept, process killed) leaves running: true behind
   if (p.running && Date.now() - new Date(p.startedAt) > 45 * 60e3) p = { ...p, running: false, ok: false, finishedAt: p.startedAt, message: 'It stopped before finishing.' };
   if (p.running) {
     ui.pull = p;
     renderBanner();
+    tellTeam(p);
     clearTimeout(pullTimer);
     pullTimer = setTimeout(checkPull, PULL_POLL_MS);
     return;
@@ -774,26 +784,126 @@ async function checkPull() {
   if (!wasRunning && Date.now() - new Date(p.finishedAt) > 15 * 60e3) return;
   ui.pull = p;
   if (p.ok && await autoLoadConnector()) render(); else renderBanner();
-  if (p.ok) syncSharedPull();
+  if (p.ok) await syncSharedPull();   // the numbers go up first, then the team hears it is done
+  if (wasRunning) tellTeam(p);
 }
 
-// The "Pull fresh data" button asks serve.py to start pull.py, then watches it like a launch pull.
-async function startPull() {
-  if (ui.pull?.running || ui.pullStarting) return;
+// Pull data from anywhere (see plan/pullRequest.js). A page opened from this computer's own
+// server can pull; the hosted copy can't, so it asks through Supabase and a computer that
+// can pull answers. Everyone signed in sees the same progress.
+const CAN_PULL = ['localhost', '127.0.0.1'].includes(location.hostname);
+let pullRequest = null;   // the newest request, as last read from Supabase
+let told = '';
+let requestTimer = null;
+// Live updates do the work; this is the fallback when one is missed
+if (CAN_PULL) setInterval(() => syncPullRequest(), 120e3);
+
+// Share this computer's pull with the team: once per step, and when it ends
+function tellTeam(p) {
+  if (plan.mode !== 'supabase' || !plan.user) return;
+  const next = fromLocalPull(p, plan.me, pullRequest);
+  const sig = `${next.status}|${next.startedAt}|${next.step || ''}`;
+  if (sig === told) return;
+  told = sig;
+  pullRequest = next;
+  putPullRequest(next).catch(() => {});   // the pull itself is fine without this
+}
+
+let requestSync = Promise.resolve();
+function syncPullRequest() {
+  requestSync = requestSync.then(doRequestSync, doRequestSync);
+  return requestSync;
+}
+
+async function doRequestSync() {
+  if (plan.mode !== 'supabase' || !plan.user) return;
+  try {
+    let req = await getPullRequest();
+    if (CAN_PULL && shouldClaim(req)) {
+      const shared = await sharedPullInfo();
+      if (alreadyAnswered(req, shared?.pulled_at)) {
+        req = { ...req, status: 'done', finishedAt: shared.pulled_at, by: shared.pulled_by || '', message: '' };
+        await putPullRequest(req);
+      } else if (!ui.pull?.running || ui.pull.shared) {
+        const mine = { ...req, status: 'running', by: plan.me, startedAt: new Date().toISOString(), step: 'Starting Claude', calls: 0 };
+        if (await claimPullRequest(mine)) {
+          pullRequest = mine;
+          ui.pull = null;
+          return startPull(true);
+        }
+        req = await getPullRequest();   // another computer took it
+      }
+    }
+    pullRequest = req;
+    const mineRunning = ui.pull?.running && !ui.pull.shared;
+    if (mineRunning) return;   // this computer's own pull is what the banner follows
+    // This computer's pull ended while the page was closed: tell the team how it went
+    if (CAN_PULL && req?.status === 'running' && req.by === plan.me) {
+      const p = await localJson('private/pull-status.json');
+      if (p && !p.running && p.finishedAt) { told = ''; tellTeam(p); req = pullRequest; }
+    }
+    const view = pullView(req);
+    const sig = view ? `${view.startedAt || ''}|${view.finishedAt || ''}` : '';
+    clearTimeout(requestTimer);
+    if (view && !view.running && sig === ui.pullDismissed) return;
+    if (view || ui.pull?.shared) { ui.pull = view; renderBanner(); }
+    // Look again while a request is open, in case a live update is missed
+    if (view?.running) requestTimer = setTimeout(syncPullRequest, view.waiting && !view.late ? 30e3 : 60e3);
+    else if (view?.ok) syncSharedPull().then((c) => { if (c) render(); });
+  } catch (e) {
+    ui.error = `Pull data: ${e.message}`;
+    renderBanner();
+  }
+}
+
+// The "Pull data" button. On this computer's own server it starts pull.py and watches it;
+// anywhere else it asks the team's computers to pull.
+async function startPull(asked = false) {
+  if ((ui.pull?.running && !ui.pull.late) || ui.pullStarting) return;
   ui.pullStarting = true; ui.error = '';
   renderBanner();
   try {
+    if (!CAN_PULL) throw new Error('not local');
     const res = await fetch('api/pull', { method: 'POST', headers: { 'X-Serenity': 'pull' } });
     if (!res.ok) throw new Error('no pull endpoint');
     const p = await res.json();
     // Mark it as watched so a quick failure (e.g. Claude Code not found) still shows
     ui.pull = { ...p, running: true, startedAt: p.startedAt || new Date().toISOString() };
   } catch {
-    ui.error = 'Could not start a pull from this page. Start the dashboard with ./launch.sh (or python3 server/serve.py), or run /serenity-refresh in Claude Code.';
+    // A request this computer took but couldn't start goes back as failed, not asked again
+    if (asked === true) tellTeam({ running: false, ok: false, startedAt: pullRequest?.startedAt, finishedAt: new Date().toISOString(), message: 'The pull could not be started on that computer.' });
+    else await askForPull();
   }
   ui.pullStarting = false;
   renderBanner();
-  if (ui.pull?.running) checkPull();
+  if (ui.pull?.running && !ui.pull.shared) checkPull();
+}
+
+async function askForPull() {
+  if (plan.mode !== 'supabase' || !plan.user) {
+    ui.error = CAN_PULL ? 'Could not start a pull from this page. Start the dashboard with ./launch.sh (or python3 server/serve.py), or run /serenity-refresh in Claude Code.'
+      : 'Sign in first: fresh numbers are pulled by a team computer and shared with everyone signed in.';
+    return;
+  }
+  try {
+    const now = await getPullRequest();
+    if (pullView(now)?.running && !pullView(now).late) { pullRequest = now; ui.pull = pullView(now); return; }   // someone already asked, or a pull is under way
+    pullRequest = { status: 'waiting', requestedBy: plan.me, requestedAt: new Date().toISOString() };
+    await putPullRequest(pullRequest);
+    ui.pull = pullView(pullRequest);
+    clearTimeout(requestTimer);
+    requestTimer = setTimeout(syncPullRequest, 30e3);
+  } catch (e) {
+    ui.error = e.message;
+  }
+}
+
+async function cancelPull() {
+  if (pullRequest?.status !== 'waiting') return;
+  pullRequest = { ...pullRequest, status: 'cancelled' };
+  ui.pull = null;
+  renderBanner();
+  try { await putPullRequest(pullRequest); } catch (e) { ui.error = e.message; renderBanner(); }
 }
 
 async function handleFiles(kind, files) {
@@ -861,7 +971,8 @@ document.addEventListener('click', async (e) => {
   if (!btn) return;
   const act = btn.dataset.act;
   if (act === 'dismiss') { ui.error = ''; return renderBanner(); }
-  if (act === 'dismiss-pull') { ui.pull = null; return renderBanner(); }
+  if (act === 'dismiss-pull') { ui.pullDismissed = `${ui.pull?.startedAt || ''}|${ui.pull?.finishedAt || ''}`; ui.pull = null; return renderBanner(); }
+  if (act === 'cancel-pull') return cancelPull();
   if (act === 'eqview') { ui.eqView = btn.dataset.v; return render(); }
   if (act === 'attrmodel') { ui.attrModel = btn.dataset.v; return render(); }
   if (act === 'load-live') return loadLive();
@@ -1119,8 +1230,9 @@ async function boot() {
   Promise.all([autoLoadModel(), autoLoadConnector(), autoLoadMap()]).then(async (changed) => {
     if (changed.some(Boolean)) render();
     checkPull();
-    onSharedPull(() => syncSharedPull().then((c) => { if (c) render(); }));
+    onSharedPull(() => { syncSharedPull().then((c) => { if (c) render(); }); syncPullRequest(); });
     if (await syncSharedPull()) render();
+    syncPullRequest();
   });
 }
 // Chart.js is a deferred classic script; wait for it before the first render

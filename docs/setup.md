@@ -40,7 +40,9 @@ The app is static files in `site/`. Any static host works.
 
 Running locally (above) needs no hosting at all. The code holds no business data or secrets, but the rules come from Ecommerce Equation member material (internal use only), so keep the repo and any hosted copy private.
 
-GitHub Pages isn't set up: on GitHub Free it only serves public repos, and a Pages site is reachable by anyone with the URL.
+### GitHub Pages (current setup)
+
+`.github/workflows/pages.yml` publishes `site/` on every push to `main`. It only runs while the repo is public, and anyone with the address can load the app's code; the team's data stays behind the Supabase sign-in. Add the Pages address under Supabase → Authentication → URL Configuration → Redirect URLs. The Claude buttons don't work there, and Pull data asks a team laptop to pull (see [Planning data](#planning-data-supabase)).
 
 ### Cloudflare Pages (private repo on a free plan, optional login)
 
@@ -198,6 +200,13 @@ Setting up a second laptop:
 1. Clone the repo and run `python3 server/install.py` (`python server\install.py` on Windows).
 2. Open **SerenityRefreshDashboard.html**. Without Supabase it shows the tasks from `site/data/team-plan.json`; with Supabase it asks for your email.
 3. For Pull data to work there, Claude Code must be signed in on that laptop with the Meta Ads, Shopify and Klaviyo connectors, and the refresh skill installed: `cp -r skills/serenity-refresh ~/.claude/skills/`.
+
+Pull data from the hosted site:
+- The hosted copy can't reach Meta, Shopify or Klaviyo itself; only a laptop with Claude Code can. So **Pull data** there leaves a request in Supabase (the `request` row of the `pulls` table).
+- A laptop that has the dashboard open from its own server (SerenityRefreshDashboard.html or `launch.sh`) and is signed in takes the request, runs the pull and uploads the result. Only one laptop takes it.
+- Everyone signed in sees the same banner: asked, pulling (with the step and whose computer), then loaded or failed.
+- No laptop on? After about 90 seconds the banner says so. The request waits up to 24 hours and starts by itself when the dashboard is next opened on a laptop that can pull. **Cancel** drops it.
+- A database set up before this needs `supabase/schema.sql` run once more (safe to re-run), or the button reports that the database needs an update.
 
 Shared sales and ads numbers:
 - When a pull finishes on a signed-in laptop, the dashboard uploads it to the `pulls` table: the snapshot the pages read, and the saved history.

@@ -191,19 +191,33 @@ export async function initPlan(changed) {
   sb.auth.onAuthStateChange((_e, session) => {
     const was = plan.user?.id;
     plan.user = session?.user || null;
-    if (plan.user?.id !== was) (plan.user ? refreshPlan() : Promise.resolve()).then(() => onChange());
+    if (plan.user?.id === was) return;
+    // Signed in on this page (email + password: no reload). Load everything, listen for the
+    // team's changes and fetch the shared numbers, the same as a page opened signed in.
+    // Not inside this callback: supabase-js is still holding its sign-in lock here.
+    setTimeout(() => (plan.user ? startSession().catch((e) => { plan.authError = e.message; }).then(() => { onChange(); onShared(); }) : (stopSession(), onChange())), 0);
   });
   // A refused Google sign-in comes back with ?error_description=... (e.g. not on the team)
   const back = new URLSearchParams(location.search + '&' + location.hash.slice(1));
   if (back.get('error_description')) plan.authError = /signup|not allowed/i.test(back.get('error_description')) ? NOT_ON_TEAM : back.get('error_description');
   // Drop the ?code= (or error) left by the login link
   if (/[?&#](code|error)=/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname);
-  if (plan.user) {
-    await fetchAll();
-    await seedEmpty();
-    sb.channel('plan').on('postgres_changes', { event: '*', schema: 'public' }, (p) => (p.table === 'pulls' ? onShared() : refreshPlan().then(() => onChange()))).subscribe();
-  }
+  if (plan.user) await startSession();
   plan.ready = true;
+}
+
+// Everything a signed-in page needs: the team's records and live updates from the others
+let channel = null;
+async function startSession() {
+  await fetchAll();
+  await seedEmpty();
+  if (channel) return;
+  channel = sb.channel('plan').on('postgres_changes', { event: '*', schema: 'public' }, (p) => (p.table === 'pulls' ? onShared() : refreshPlan().then(() => onChange())));
+  channel.subscribe();
+}
+function stopSession() {
+  if (channel) sb.removeChannel(channel);
+  channel = null;
 }
 
 export async function refreshPlan() {
@@ -338,6 +352,32 @@ export async function putSharedPull(connector, store) {
   const row = (k, data) => ({ key: k, data, pulled_at: connector.pulledAt, pulled_by: plan.me || null });
   const { error } = await sb.from('pulls').upsert([row('connector', connector), ...(store ? [row('store', store)] : [])]);
   if (error) throw new Error(error.message);
+}
+
+// A request for fresh numbers (key 'request'), so Pull data works from the hosted copy:
+// see pullRequest.js. Any signed-in page may ask; a computer that can pull takes it.
+const requestRow = (data) => ({ key: 'request', data, pulled_at: data.requestedAt || data.startedAt || new Date().toISOString(), pulled_by: data.requestedBy || data.by || null });
+
+export async function getPullRequest() {
+  if (!sharing()) return null;
+  const { data, error } = await sb.from('pulls').select('data').eq('key', 'request').maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.data || null;
+}
+
+export async function putPullRequest(data) {
+  if (!sharing()) return;
+  const { error } = await sb.from('pulls').upsert(requestRow(data));
+  if (error) throw new Error(/pulls_key_check|check constraint/.test(error.message) ? 'The team database needs one update before a pull can be asked for from here: run supabase/schema.sql again in Supabase (SQL Editor).' : error.message);
+}
+
+// Take a waiting request. Only one computer gets it: the update only matches while the
+// request is still waiting, so a second computer's attempt changes nothing.
+export async function claimPullRequest(data) {
+  if (!sharing()) return false;
+  const { data: rows, error } = await sb.from('pulls').update({ data }).eq('key', 'request').eq('data->>status', 'waiting').select('key');
+  if (error) throw new Error(error.message);
+  return rows.length > 0;
 }
 
 // ------------------------------------------------------------------ example data

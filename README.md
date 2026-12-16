@@ -13,7 +13,7 @@ Without that setup, on Linux, double-click `launch.sh`: it starts the server, op
 ./launch.sh --no-pull  # skip the data pull
 ```
 
-Open http://localhost:8000 and pick your name. **Pull data** (bottom of the left menu) refreshes the numbers at any time; it takes 5 to 10 minutes and is read-only.
+Open http://localhost:8000 and sign in. **Pull data** (bottom of the left menu) refreshes the numbers at any time; it takes 5 to 10 minutes and is read-only. On the hosted site the same button asks a team laptop that has the dashboard open to pull, and everyone signed in gets the numbers.
 
 It needs Python 3 and Claude Code signed in with the Meta Ads, Shopify and Klaviyo connectors.
 
